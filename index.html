@@ -33,6 +33,61 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 pre,.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+details.ajustes>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:800;font-size:14.5px;min-height:48px}
+details.ajustes>summary::-webkit-details-marker{display:none}
+details.ajustes>summary b{flex:none;background:var(--accent);color:var(--on);border-radius:999px;padding:5px 12px;font-size:13px}
+details.ajustes[open]>summary b::after{content:" ▲"}
+details.ajustes:not([open])>summary b::after{content:" ▼"}
+.subnav{display:none}
+.soMobile{display:none!important}
+details.como>summary{cursor:pointer;font-weight:800;color:var(--accent);font-size:14.5px;min-height:40px;display:flex;align-items:center}
+@media(min-width:761px){details.ajustes>summary{display:none}}
+@media(max-width:760px){
+ .wrap{padding:0 12px}
+ header.topo .wrap{padding-top:10px;padding-bottom:8px;gap:10px;flex-wrap:nowrap}
+ .marca{gap:10px}.marca svg{width:36px;height:36px}.marca h1{font-size:24px}.marca p{display:none}
+ .btInst{padding:8px 12px;font-size:13px;min-height:40px;flex:none}.btInst span{display:none}
+ .btInst::after{content:"Instalar"}
+ nav.abas .wrap{padding-bottom:8px;gap:2px}
+ nav.abas button{padding:8px 12px;font-size:14.5px;min-height:40px}
+ main{padding:12px 0 110px}
+ .painel{padding:12px;border-radius:14px}
+ .layout{gap:12px}
+ .cabArr h2{font-size:26px}
+ .cabArr .meta{font-size:13.5px}
+ /* tocar sempre à mão, preso ao pé da tela */
+ .cabArr .acoes{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+ .cabArr .acoes .btn{flex:none;min-height:48px}
+ .cabArr .acoes select{flex:1;width:auto;min-width:0}
+ .rolar{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin-left:-2px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+ .rolar::-webkit-scrollbar{display:none}
+ .rolar>.chip{flex:none}
+ .soMobile{display:inline-flex!important}
+ .papel{padding:10px 6px 8px;border-radius:12px}
+ .papel.amplo{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .partes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .pt{padding:9px 10px}.pt h3{font-size:14.5px}.pt p{font-size:13px}
+ .exp .btn{flex:1 1 100%;justify-content:center}
+ h3.sec{font-size:18px}
+ /* jogos: um de cada vez */
+ .subnav{display:flex;position:sticky;top:58px;z-index:15;background:var(--bg);padding:8px 0;margin:-4px 0 8px}
+ #aba-jogos[data-ver] [data-j]{display:none}
+ #aba-jogos[data-ver=eco] [data-j=eco],#aba-jogos[data-ver=duas] [data-j=duas],#aba-jogos[data-ver=corda] [data-j=corda],#aba-jogos[data-ver=cartas] [data-j=cartas]{display:block}
+ #aba-jogos .jogos{display:block}
+ .duas{margin-top:0}
+ .cabCartas{margin:4px 0 10px!important}
+ .jogo h2{font-size:24px}
+ .jogo .linha .btn{flex:1 1 auto;justify-content:center}
+ .passos3{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}
+ .passos3 li{display:block!important;text-align:center!important;padding:6px 4px 8px;font-size:11.5px}
+ .passos3 li b{font-size:12.5px}
+ .tlc{grid-template-columns:38px repeat(8,minmax(0,1fr))!important}
+ .tlc b{font-size:10px;line-height:1.1}
+ .tlc span{min-height:30px;font-size:11px}
+ .cartas{grid-template-columns:minmax(0,1fr)}
+ .cmGrade{grid-template-columns:84px minmax(0,1fr)}.cmGrade svg{width:84px}
+ .corda{min-height:70px;font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -118,6 +173,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
  <aside class="lado">
   <div class="painel lado">
    <label class="campo"><span>Canção</span><select id="cancao"></select></label>
+   <details class="ajustes" id="ajustes" open><summary><span id="ajResumo">Formação, nível e tonalidade</span><b>Alterar</b></summary><div class="lado" style="gap:14px;padding-top:12px">
    <div class="campo"><span>Formação do grupo</span>
     <div class="chips" id="modo" role="group" aria-label="Tipo de grupo">
      <button type="button" class="chip" data-m="misto">Vários instrumentos</button>
@@ -147,6 +203,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
     <p class="dica" id="aditivoDica"></p>
    </div>
    <label class="campo"><span>Andamento: <b id="bpmV">84</b> por minuto</span><input type="range" id="bpm" min="40" max="132" step="2" value="84"></label>
+   </div></details>
   </div>
   <details class="painel" id="editor"><summary style="cursor:pointer;font-weight:800;color:var(--ink)">Escrever a minha melodia</summary>
    <div class="lado" style="margin-top:12px;gap:10px">
@@ -207,7 +264,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
    </div>
   </div>
   <p class="estado" id="somEstado" hidden></p>
-  <div class="ver" id="ver" role="group" aria-label="Ver grade ou parte"></div>
+  <div class="ver rolar" id="ver" role="group" aria-label="Ver grade ou parte"></div>
   <div class="papel" id="papel" aria-live="polite"><p style="color:#555;margin:20px">Carregando a partitura…</p></div>
   <div class="avisos" id="avisos" hidden></div>
   <div id="blocoViolao" class="lado" hidden><h3 class="sec">Violão: cifras e batida</h3><div class="acordes" id="acordes"></div><p class="batida" id="batida"></p></div>
@@ -233,17 +290,19 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
 <section id="aba-aquecimento" class="aba" hidden>
 <div class="layout">
  <aside class="lado"><div class="painel lado">
+  <details class="ajustes" id="aqAjustes" open><summary><span id="aqResumo">Exercício, tonalidade e ritmo</span><b>Alterar</b></summary><div class="lado" style="gap:14px;padding-top:12px">
   <div class="campo"><span>Exercício</span><div class="chips" id="aqTipo"></div></div>
   <p class="dica" id="aqDica"></p>
   <label class="campo"><span>Tonalidade (som real)</span><select id="aqTom"></select></label>
   <div class="campo"><span>Ritmo de cada nota</span><div class="chips" id="aqRitmo"></div></div>
   <label class="campo"><span>Andamento: <b id="aqBpmV">72</b> por minuto</span><input type="range" id="aqBpm" min="40" max="132" step="2" value="72"></label>
   <p class="dica">A formação e o nível são os mesmos da aba Arranjo. Cada instrumento transpositor recebe a parte já escrita no seu tom.</p>
+  </div></details>
  </div></aside>
  <div class="lado">
   <div class="cabArr"><div><h2 id="aqTit">Escala em uníssono</h2><p class="meta" id="aqMeta"></p></div>
    <div class="acoes"><button class="btn uru" id="aqTocar" type="button"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg><span>Tocar</span></button></div></div>
-  <div class="ver" id="aqVer" role="group" aria-label="Ver grade ou parte"></div>
+  <div class="ver rolar" id="aqVer" role="group" aria-label="Ver grade ou parte"></div>
   <div class="papel" id="aqPapel"></div>
   <div class="avisos" id="aqAvisos" hidden></div>
   <div class="exp">
@@ -305,8 +364,14 @@ svg.ilu{width:100%;height:auto;display:block;border-radius:12px;background:var(-
 .cmGrade{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}
 .cmGrade svg{width:110px;height:auto}
 </style>
+<div class="chips subnav rolar" id="jogosNav" role="tablist" aria-label="Jogos">
+ <button type="button" class="chip" data-jn="eco">Eco rítmico</button>
+ <button type="button" class="chip" data-jn="duas">Duas linhas</button>
+ <button type="button" class="chip" data-jn="corda">Qual é a corda?</button>
+ <button type="button" class="chip" data-jn="cartas">Cartas</button>
+</div>
 <div class="jogos">
- <div class="painel jogo" id="jogoEco">
+ <div class="painel jogo" id="jogoEco" data-j="eco">
   <h2>Eco rítmico</h2>
   <p>Jogo de imitação. O app toca um ritmo curto e, logo depois, marca o pulso para o grupo repetir o mesmo ritmo. No fim, a partitura e as sílabas aparecem para todos conferirem.</p>
   <ol class="passos3" id="ecoPassos"></ol>
@@ -324,7 +389,7 @@ svg.ilu{width:100%;height:auto;display:block;border-radius:12px;background:var(-
   <div class="silabas" id="ecoSil"></div>
   <p class="dica" style="margin-top:10px">Projete a tela ou ligue o celular numa caixa de som. Com "Mostrar a partitura antes", o eco vira leitura rítmica. O nível segue o da aba Arranjo.</p>
  </div>
- <div class="painel jogo">
+ <div class="painel jogo" data-j="corda">
   <h2>Qual é a corda?</h2>
   <p>O app toca uma corda solta. Cada estudante aponta, no próprio instrumento ou no cartão colorido, a corda que ouviu; depois alguém toca no botão da cor.</p>
   <div class="linha">
@@ -353,7 +418,7 @@ svg.ilu{width:100%;height:auto;display:block;border-radius:12px;background:var(-
 .tlm{display:flex;flex-direction:column;gap:3px;padding:6px;border:1px dashed var(--line);border-radius:10px}
 .tlm small{font-size:11.5px;color:var(--muted);font-weight:800}
 </style>
-<div class="painel jogo duas" id="jogoDuas">
+<div class="painel jogo duas" id="jogoDuas" data-j="duas">
  <div class="topo2">
   <div>
    <h2>Duas linhas</h2>
@@ -380,12 +445,14 @@ svg.ilu{width:100%;height:auto;display:block;border-radius:12px;background:var(-
  <div class="tl" id="duasTL"></div>
  <div class="papel" id="duasPapel" style="min-height:140px"></div>
 </div>
-<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:30px 0 12px">
+<div data-j="cartas" id="blocoCartas">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:30px 0 12px" class="cabCartas">
  <div><h2 style="font-size:clamp(24px,2.8vw,30px);font-weight:900">Cartas de jogos para o grupo</h2><p style="margin:4px 0 0">Dinâmicas de ensaio para começar, aquecer ou fechar a aula: cordas, sopros, coro e sala de aula.</p></div>
  <div class="linha" style="margin:0"><button class="btn uru" id="sorteia" type="button">Sortear uma carta</button></div>
 </div>
-<div class="chips" id="cartaFiltro" style="margin:0 0 12px"></div>
+<div class="chips rolar" id="cartaFiltro" style="margin:0 0 12px"></div>
 <div class="cartas" id="cartas"></div>
+</div>
 </section>
 
 <!-- ================= SOBRE ================= -->
@@ -1239,10 +1306,12 @@ const temABC=()=>typeof window.ABCJS!=='undefined';
 function mplPara(el,ids){const w=el.clientWidth||700; if(ids.length===1||(ids.length===2&&ids[0]==='tc1'))return w<520?3:w<820?4:5; return w<520?2:w<900?3:4;}
 const larguraPara=(el,ids)=>Math.max(ids.length>1?560:440,(el.clientWidth||700)-30);
 const FONTES={titlefont:'Nunito 20 bold',subtitlefont:'Nunito 14',gchordfont:'Nunito 13 bold',vocalfont:'Nunito 13',voicefont:'Nunito 12',partsfont:'Nunito 12'};
-function desenha(el,abc,w){
+function desenha(el,abc,w,fixo){
  if(!temABC()){el.innerHTML='<p style="margin:20px;color:#555">A biblioteca de partitura não carregou. As exportações e o som continuam funcionando.</p>';return null;}
  el.innerHTML='<div></div>';
- return ABCJS.renderAbc(el.firstChild,abc,{add_classes:true,responsive:'resize',staffwidth:w||Math.max(320,el.clientWidth-30),paddingleft:6,paddingright:6,paddingtop:4,paddingbottom:6,format:FONTES});}
+ const op={add_classes:true,staffwidth:w||Math.max(320,el.clientWidth-30),paddingleft:6,paddingright:6,paddingtop:4,paddingbottom:6,format:FONTES};
+ if(!fixo)op.responsive='resize';
+ return ABCJS.renderAbc(el.firstChild,abc,op);}
 function marcaCompasso(el,mi){
  el.querySelectorAll('.agora').forEach(x=>x.classList.remove('agora'));
  if(mi==null)return;
@@ -1251,16 +1320,21 @@ function marcaCompasso(el,mi){
 const vistaIds=(a,v)=>v==='grade'?a.ids:(v==='tc1'?['tc1','tc2'].filter(i=>a.ids.includes(i)):[v]);
 const nomeVista=id=>id==='tc1'?'Teclado':INST[id].nome;
 function Palco(o){
- const S={arr:null,ver:'grade',MPL:4,tocando:false};
+ const S={arr:null,ver:'grade',MPL:4,tocando:false,amplo:null};
  const papel=$(o.papel), ver=$(o.ver);
  S.mostra=function(arr){S.arr=arr; if(S.ver!=='grade'&&!arr.ids.includes(S.ver))S.ver='grade'; S.botoes(); S.render();};
  S.botoes=function(){const a=S.arr;
-  ver.innerHTML='<button type="button" class="chip" data-v="grade" aria-pressed="'+(S.ver==='grade')+'">Grade</button>'+a.ids.filter(id=>id!=='tc2'||!a.ids.includes('tc1')).map(id=>'<button type="button" class="chip" data-v="'+id+'" aria-pressed="'+(S.ver===id)+'">'+nomeVista(id)+'</button>').join('');};
+  ver.innerHTML='<button type="button" class="chip soMobile" data-amplo="1" aria-pressed="'+S.amplia()+'">'+(S.amplia()?'Caber na tela':'Ampliar')+'</button><button type="button" class="chip" data-v="grade" aria-pressed="'+(S.ver==='grade')+'">Grade</button>'+a.ids.filter(id=>id!=='tc2'||!a.ids.includes('tc1')).map(id=>'<button type="button" class="chip" data-v="'+id+'" aria-pressed="'+(S.ver===id)+'">'+nomeVista(id)+'</button>').join('');};
  S.ids=()=>vistaIds(S.arr,S.ver);
- S.render=function(){const a=S.arr; if(!a)return; const ids=S.ids(); S.MPL=mplPara(papel,ids);
+ /* no celular, a grade com muitas pautas é desenhada maior, com rolagem para o lado */
+ S.amplia=()=>{const estreito=window.innerWidth<=760; if(!estreito)return false; if(S.amplo!=null)return S.amplo; return S.arr&&vistaIds(S.arr,S.ver).length>4;};
+ S.render=function(){const a=S.arr; if(!a)return; const ids=S.ids(), amp=S.amplia();
+  S.MPL=amp?3:mplPara(papel,ids);
   S.abc=geraABC(a,ids,S.MPL,{sub:o.sub?o.sub(a,S.ver):'',acordes:true});
-  desenha(papel,S.abc,larguraPara(papel,ids));};
- ver.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.ver=b.dataset.v;S.botoes();S.render();if(o.aoVer)o.aoVer(S.ver);});
+  papel.classList.toggle('amplo',amp);
+  desenha(papel,S.abc,amp?640:larguraPara(papel,ids),amp);};
+ ver.addEventListener('click',e=>{const am=e.target.closest('[data-amplo]');if(am){S.amplo=!S.amplia();S.botoes();S.render();return;}
+  const b=e.target.closest('[data-v]');if(!b)return;S.ver=b.dataset.v;S.botoes();S.render();if(o.aoVer)o.aoVer(S.ver);});
  let rz=0; new ResizeObserver(()=>{const w=papel.clientWidth; if(Math.abs(w-rz)>40&&S.arr){rz=w;S.render();}}).observe(papel);
  S.tocar=function(quem){const a=S.arr,bt=$(o.btn);
   if(S.tocando){para();return;}
@@ -1336,7 +1410,7 @@ function ui(){
  $('#aditivoDica').textContent=st.aditivo?(st.L<2?'O ritmo aditivo vale a partir do nível 2.':'O baixo marca o pulso; as vozes internas, o violão e as palmas agrupam em 3+3+2 (em 3/4 e 6/8, a hemíola). Os pés da percussão seguem o pulso: duas linhas ao mesmo tempo, como propõe Gramani.'):'Acompanhamento marcando o pulso do compasso.';
  $('#bpm').value=st.bpm; $('#bpmV').textContent=st.bpm;}
 let song=null, arrAtual=null;
-const palco=Palco({papel:'#papel',ver:'#ver',btn:'#tocar',sub:(a,v)=>{const kp=v&&v!=='grade'&&a.kp[v]; return (v&&v!=='grade'?nomeVista(v)+' · ':'Arranjo · ')+(kp&&kp.f!==a.K.f?'escrito em '+nomeKey(kp)+' (som real: '+a.K.nome+')':a.K.nome)+' · nível '+a.L;},aoVer:v=>quemOpcoes(v)});
+const palco=Palco({papel:'#papel',ver:'#ver',btn:'#tocar',sub:(a,v)=>{const kp=v&&v!=='grade'&&a.kp[v], curto=window.innerWidth<=760&&v!=='grade'; return (v&&v!=='grade'?(curto?INST[v].curto:nomeVista(v))+' · ':'Arranjo · ')+(kp&&kp.f!==a.K.f?'escrito em '+nomeKey(kp)+(curto?'':' (som real: '+a.K.nome+')'):a.K.nome)+(curto?'':' · nível '+a.L);},aoVer:v=>quemOpcoes(v)});
 function quemOpcoes(v){
  const q=$('#quem'), a=arrAtual; if(!a)return;
  const vs=a.ids.filter(id=>id!=='tc2'||!a.ids.includes('tc1'));
@@ -1401,7 +1475,9 @@ function refaz(){
  if(a.rev)dicas.push('No revezamento, quem passa a melodia termina a frase olhando para quem a recebe.');
  dicas.push('Comece em andamento lento ('+Math.max(40,a.bpm-16)+') e suba aos poucos.');
  $('#ensaio').innerHTML=dicas.map(d=>'<li>'+esc(d)+'</li>').join('');
- $('#btPrint').hidden=!!window.claude;}
+ $('#btPrint').hidden=!!window.claude;
+ const nP=a.ids.filter(i=>i!=='tc2').length, nomeF=st.modo==='unico'?(UNICOS[st.uInst]+' em '+st.uN+' vozes'):((PRESETS.find(p=>p[1].slice().sort().join()===st.forma.slice().sort().join())||['Formação própria'])[0]);
+ $('#ajResumo').textContent=nomeF.replace(/:.*/,'')+' · '+nP+(nP>1?' partes':' parte')+' · nível '+a.L+' · '+a.K.nome;}
 function papelResumo(a,id){
  const I=INST[id];
  if(a.donos.includes(id))return a.rev?'Melodia em revezamento':'Melodia';
@@ -1459,6 +1535,7 @@ function refazAq(){
  $('#aqBpm').value=aq.bpm; $('#aqBpmV').textContent=aq.bpm;
  if(!pres.some(i=>i!=='pc')){$('#aqPapel').innerHTML='<p style="margin:20px;color:#555">Inclua na formação pelo menos um instrumento ou uma voz.</p>';return;}
  const a=aquecimento({tipo:aq.tipo,tom,ritmo:aq.ritmo,bpm:aq.bpm,L:st.L,forma:pres});
+ $('#aqResumo').textContent=TIPOS_AQ[aq.tipo].n+' · '+KEY(tom).nome+' · '+(aq.tipo==='coral'?'acordes':RITMOS[aq.ritmo].n);
  $('#aqTit').textContent=TIPOS_AQ[aq.tipo].n; $('#aqMeta').innerHTML='<b>'+esc(KEY(tom).nome)+'</b> (som real) · 4/4 · nível '+st.L;
  palcoAq.mostra(a);
  const av=$('#aqAvisos'); av.hidden=!a.avisos.length; av.className='avisos'; av.innerHTML=a.avisos.length?'<p><b>Repare:</b></p><ul>'+a.avisos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';}
@@ -1690,7 +1767,7 @@ let filtro='Todos';
 function desenhaCartas(){
  const tags=['Todos',...new Set(CARTAS.flatMap(c=>c.tags))];
  $('#cartaFiltro').innerHTML=tags.map(t=>'<button type="button" class="chip" data-tag="'+t+'" aria-pressed="'+(filtro===t)+'" style="min-height:38px;padding:6px 11px;font-size:13.5px">'+t+'</button>').join('');
- $('#cartas').innerHTML=CARTAS.map((c,i)=>({c,i})).filter(({c})=>filtro==='Todos'||c.tags.includes(filtro)).map(({c,i})=>'<article class="carta" id="carta'+i+'"><div class="tags">'+c.tags.map(t=>'<span>'+t+'</span>').join('')+'<span>Nível '+c.n+'+</span><span>'+c.min+' min</span></div><h3>'+esc(c.t)+'</h3>'+(ILU[c.il]?ILU[c.il]():'')+'<p>'+esc(c.obj)+'</p><ol>'+c.passos.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol><p class="var"><b>Variação:</b> '+esc(c.var)+'</p>'+(c.app?'<button type="button" class="btn sec abrir" data-app="'+c.app+'">'+APP_TXT[c.app]+'</button>':'')+'</article>').join('');}
+ $('#cartas').innerHTML=CARTAS.map((c,i)=>({c,i})).filter(({c})=>filtro==='Todos'||c.tags.includes(filtro)).map(({c,i})=>'<article class="carta" id="carta'+i+'"><div class="tags">'+c.tags.map(t=>'<span>'+t+'</span>').join('')+'<span>Nível '+c.n+'+</span><span>'+c.min+' min</span></div><h3>'+esc(c.t)+'</h3>'+(ILU[c.il]?ILU[c.il]():'')+'<p>'+esc(c.obj)+'</p><details class="como"'+(window.innerWidth>760?' open':'')+'><summary>Como jogar</summary><ol>'+c.passos.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol><p class="var"><b>Variação:</b> '+esc(c.var)+'</p></details>'+(c.app?'<button type="button" class="btn sec abrir" data-app="'+c.app+'">'+APP_TXT[c.app]+'</button>':'')+'</article>').join('');}
 const APP_TXT={duas:'Abrir o jogo Duas linhas',duasDesm:'Abrir Duas linhas com ciclo maior',eco:'Fazer com o Eco rítmico',ecoEsc:'Abrir o Eco com a partitura escondida',perc:'Gerar arranjo com percussão corporal',canone:'Abrir a Escala em cânone',coral:'Abrir o Coral de afinação',pumpa:'Gerar arranjo de nível 2 (pum-pá)'};
 $('#cartas').addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b)return;const k=b.dataset.app;
  if(k==='duas'||k==='duasDesm'){para();duas.tipo=k==='duas'?'cabe':'desmedida';novaSerie();$('#jogoDuas').scrollIntoView({behavior:'smooth',block:'start'});return;}
@@ -1756,6 +1833,16 @@ function abre(aba){
  if(aba==='jogos'){if(!duas.serie.length)novaSerie();else desenhaDuas();}
  if(location.hash!=='#'+aba)history.replaceState(null,'','#'+aba);}
 $$('nav.abas [data-aba]').forEach(b=>b.addEventListener('click',()=>abre(b.dataset.aba)));
+function verJogo(j){const sec=$('#aba-jogos'); sec.dataset.ver=j; $$('#jogosNav [data-jn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.jn===j));
+ if(j==='duas'&&duas.serie.length)desenhaDuas(); if(j==='eco'&&eco.cel.length)desenhaEco();}
+$('#jogosNav').addEventListener('click',e=>{const b=e.target.closest('[data-jn]');if(!b)return;para();verJogo(b.dataset.jn);window.scrollTo({top:0,behavior:'smooth'});});
+verJogo('eco');
+/* ajustes: sempre abertos no computador; no celular começam fechados */
+let largo=null;
+function confereLargura(){const l=window.innerWidth>760; if(l===largo)return; largo=l;
+ ['#ajustes','#aqAjustes'].forEach(q=>{const d=$(q); if(d)d.open=l;});
+ if(palco.arr){palco.botoes();palco.render();} if(palcoAq.arr){palcoAq.botoes();palcoAq.render();}}
+window.addEventListener('resize',confereLargura); confereLargura();
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['arranjo','aquecimento','jogos','sobre'].includes(h))abre(h);});
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
