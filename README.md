@@ -31,7 +31,7 @@ O som usa amostras reais dos instrumentos quando há internet. Sem internet, a p
 |---|---|
 | `index.html` | A ferramenta inteira, num arquivo só |
 | `manifest.webmanifest`, `sw.js` | O que permite instalar no celular e abrir sem internet |
-| `icones/` | Ícones do aplicativo |
+| `icone*.png`, `icone.svg`, `apple-touch-icon.png` | Ícones do aplicativo |
 | `LICENSE` | Licença do código (MIT) |
 | `LICENCA-CONTEUDO.md` | Licença dos textos e materiais (CC BY-SA 4.0) e o que fica de fora |
 
