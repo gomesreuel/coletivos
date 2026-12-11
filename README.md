@@ -1,0 +1,53 @@
+# Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais
+
+Ferramenta **livre e gratuita** para professores de grupos musicais: orquestras de cordas, bandas, grupos mistos, coros, turmas de um só instrumento e aulas de música na escola. É o irmão do [Autônomos](https://gomesreuel.github.io/autonomos/): lá o estudo individual, aqui o trabalho em grupo.
+
+Funciona no navegador do computador e do celular, e pode ser **instalada no celular** para abrir sem internet.
+
+## O que tem
+
+- **Arranjo:** canções folclóricas brasileiras (ou uma melodia sua) arranjadas no nível do grupo, com grade, partes, cifras, letra e som.
+  - **Formações:** cordas; sopros (flauta, clarinete, sax alto, trompete, trombone), com as partes já transpostas; coro a 2 ou 4 vozes, com a letra; flauta doce, teclado, violão (cifras, desenhos dos acordes e batida) e percussão corporal; ou um só instrumento dividido em 2, 3 ou 4 vozes.
+  - **Três níveis:** primeiros passos, básico e intermediário.
+  - **Para o ensaio:** revezamento da melodia entre os naipes e "tocar todos menos a minha parte".
+- **Aquecimento:** escala em uníssono, escala sobre bordão, coral de afinação e escala em cânone, para qualquer formação.
+- **Jogos:** eco rítmico em rodadas (escutem, agora vocês, confiram), "Qual é a corda?" e 16 cartas ilustradas de dinâmicas de grupo.
+- **Levar para fora:** MusicXML (MuseScore, Finale, Sibelius, Dorico), MIDI, grade e partes para imprimir e texto ABC.
+
+## Como usar
+
+Abra o endereço da página no navegador. Não precisa criar conta nem instalar nada.
+
+### Instalar no celular
+
+- **Android (Chrome):** abra a página, toque no menu (⋮) e em **Instalar app** ou **Adicionar à tela inicial**.
+- **iPhone (Safari):** abra a página, toque em **Compartilhar** (□↑) e em **Adicionar à Tela de Início**.
+
+O som usa amostras reais dos instrumentos quando há internet. Sem internet, a página sintetiza o som: as alturas são as mesmas e o timbre é aproximado.
+
+## Arquivos
+
+| Arquivo | O que é |
+|---|---|
+| `index.html` | A ferramenta inteira, num arquivo só |
+| `manifest.webmanifest`, `sw.js` | O que permite instalar no celular e abrir sem internet |
+| `icones/` | Ícones do aplicativo |
+| `LICENSE` | Licença do código (MIT) |
+| `LICENCA-CONTEUDO.md` | Licença dos textos e materiais (CC BY-SA 4.0) e o que fica de fora |
+
+## Repertório
+
+As canções vêm de *Música na escola primária* (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico. As melodias e as letras são tradicionais, de domínio público. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.
+
+Os arranjos são gerados pela própria página, por regras de harmonização e de distribuição de vozes. São um ponto de partida: o professor revisa e adapta cada um ao seu grupo.
+
+## Autoria
+
+Concepção e autoria: **Reuel Gomes da Silva** (reuel.aulas@gmail.com). 2026.
+
+## Licença
+
+- **Código:** [MIT](LICENSE).
+- **Textos e materiais didáticos:** [CC BY-SA 4.0](LICENCA-CONTEUDO.md).
+
+Use, compartilhe e adapte, dando o crédito. Quem adaptar os textos mantém a mesma licença.
