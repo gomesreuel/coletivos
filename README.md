@@ -13,7 +13,8 @@ Funciona no navegador do computador e do celular, e pode ser **instalada no celu
   - **Três níveis:** primeiros passos, básico e intermediário.
   - **Para o ensaio:** revezamento da melodia entre os naipes e "tocar todos menos a minha parte".
 - **Aquecimento:** escala em uníssono, escala sobre bordão, coral de afinação e escala em cânone, para qualquer formação.
-- **Jogos:** eco rítmico em rodadas (escutem, agora vocês, confiram), "Qual é a corda?" e 16 cartas ilustradas de dinâmicas de grupo.
+- **Jogos:** eco rítmico em rodadas (escutem, agora vocês, confiram), "Duas linhas" (dissociação rítmica: pés no pulso e voz numa série de 2 e 3), "Qual é a corda?" e 18 cartas ilustradas de dinâmicas de grupo.
+- **Ritmo aditivo:** acompanhamento em 3+3+2 (e hemíola em 3/4 e 6/8) contra o pulso do baixo, a partir da proposta de José Eduardo Gramani (*Rítmica*, 1988; *Rítmica viva*, 1996). O app usa a forma e o procedimento, com citação, e não reproduz os exercícios dos livros.
 - **Levar para fora:** MusicXML (MuseScore, Finale, Sibelius, Dorico), MIDI, grade e partes para imprimir e texto ABC.
 
 ## Como usar

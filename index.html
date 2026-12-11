@@ -120,6 +120,13 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
    </div>
    <label class="campo"><span>Tonalidade (som real)</span><select id="tom"></select></label>
    <label class="campo"><span>Quem faz a melodia</span><select id="mel"></select></label>
+   <div class="campo"><span>Ritmo do acompanhamento</span>
+    <div class="chips" id="aditivo" role="group" aria-label="Ritmo do acompanhamento">
+     <button type="button" class="chip" data-ad="0">No pulso</button>
+     <button type="button" class="chip" data-ad="1">Aditivo 3+3+2</button>
+    </div>
+    <p class="dica" id="aditivoDica"></p>
+   </div>
    <label class="campo"><span>Andamento: <b id="bpmV">84</b> por minuto</span><input type="range" id="bpm" min="40" max="132" step="2" value="84"></label>
   </div>
   <details class="painel" id="editor"><summary style="cursor:pointer;font-weight:800;color:var(--ink)">Escrever a minha melodia</summary>
@@ -311,6 +318,49 @@ svg.ilu{width:100%;height:auto;display:block;border-radius:12px;background:var(-
   <p class="dica" id="cmMsg" aria-live="polite"></p>
  </div>
 </div>
+<style>
+.duas{margin-top:18px}
+.duas .topo2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:900px){.duas .topo2{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.tl{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.tlc{display:grid;grid-template-columns:64px repeat(8,minmax(0,1fr));gap:3px;align-items:stretch}
+.tlc b{font-size:12.5px;color:var(--muted);align-self:center}
+.tlc span{min-height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff}
+.tlc .g0{background:var(--uru)}.tlc .g1{background:#8a6500}
+.tlc .cont{opacity:.45;font-weight:700}
+.tlc .pe{background:var(--ink);color:var(--bg)}
+.tlc .vazio{background:var(--soft);color:var(--muted)}
+.tlc span.agora{outline:3px solid #E0A526;outline-offset:1px}
+.tlm{display:flex;flex-direction:column;gap:3px;padding:6px;border:1px dashed var(--line);border-radius:10px}
+.tlm small{font-size:11.5px;color:var(--muted);font-weight:800}
+</style>
+<div class="painel jogo duas" id="jogoDuas">
+ <div class="topo2">
+  <div>
+   <h2>Duas linhas</h2>
+   <p>Jogo de dissociação rítmica. Metade do grupo marca o pulso com os pés; a outra metade faz, com a voz e as palmas, uma linha que agrupa as colcheias de 2 em 2 e de 3 em 3. Cada linha precisa ser sentida sozinha, sem se misturar com a outra. Depois, troquem os papéis.</p>
+   <p class="dica" style="margin:-4px 0 12px">A partir da proposta de José Eduardo Gramani (<i>Rítmica</i>, 1988; <i>Rítmica viva</i>, 1996): ostinato regular contra uma série irregular, rítmica aditiva e inversão de papéis. As séries aqui são geradas pelo app; não são as dos livros.</p>
+  </div>
+  <div id="duasIlu"></div>
+ </div>
+ <div class="linha">
+  <div class="chips" id="duasTipo" role="group" aria-label="Tipo de série"></div>
+ </div>
+ <div class="linha">
+  <button class="btn uru" id="duasTocar" type="button"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg><span>Ouvir as duas linhas</span></button>
+  <button class="btn" id="duasNova" type="button">Nova série</button>
+  <button class="btn sec" id="duasTroca" type="button">Trocar os papéis</button>
+  <select id="duasSom" aria-label="O que o app toca" style="width:auto">
+   <option value="ambas">O app toca as duas linhas</option>
+   <option value="pes">O app faz os pés; o grupo faz a série</option>
+   <option value="serie">O app faz a série; o grupo faz os pés</option>
+   <option value="pulso">O app só marca o pulso; o grupo faz tudo</option>
+  </select>
+ </div>
+ <div class="placa" id="duasPlaca"><div class="fase" id="duasFase">Escolha a série e toque em Ouvir</div><p class="sub" id="duasSub"></p></div>
+ <div class="tl" id="duasTL"></div>
+ <div class="papel" id="duasPapel" style="min-height:140px"></div>
+</div>
 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:30px 0 12px">
  <div><h2 style="font-size:clamp(24px,2.8vw,30px);font-weight:900">Cartas de jogos para o grupo</h2><p style="margin:4px 0 0">Dinâmicas de ensaio para começar, aquecer ou fechar a aula: cordas, sopros, coro e sala de aula.</p></div>
  <div class="linha" style="margin:0"><button class="btn uru" id="sorteia" type="button">Sortear uma carta</button></div>
@@ -352,6 +402,8 @@ table.tr th{color:var(--muted);font-size:13px}
   <div><b>Nível 2 · Básico.</b> Baixo em "pum-pá", contracanto em terças, coro a quatro vozes, violão em colcheias, percussão com coxa e palma.</div>
   <div><b>Nível 3 · Intermediário.</b> Acordes relativos, acompanhamento em colcheias, extensões maiores, levada de baião no violão.</div>
  </div>
+ <h3>Ritmo: a contribuição de Gramani</h3>
+ <p>O jogo <b>Duas linhas</b>, as cartas "Pés e voz" e "O ciclo que não fecha", as células aditivas do eco e a opção <b>Aditivo 3+3+2</b> dos arranjos partem da proposta de José Eduardo Gramani (<i>Rítmica</i>, 1988; <i>Rítmica viva: a consciência musical do ritmo</i>, 1996): tocar duas ideias ao mesmo tempo e sentir cada uma sozinha (dissociação), contrapor uma série irregular a um ostinato regular, agrupar as pulsações de 2 em 2 e de 3 em 3 (rítmica aditiva), trocar os papéis entre as linhas e, nas palavras dele, contar menos e sentir mais. O app usa a forma e o procedimento, com citação; as séries são geradas por ele e não reproduzem os exercícios dos livros.</p>
  <h3>Instrumentos transpositores</h3>
  <table class="tr"><thead><tr><th>Instrumento</th><th>A parte é escrita</th><th>Exemplo: som real em Fá maior</th></tr></thead><tbody>
   <tr><td>Clarinete e trompete em Si♭</td><td>uma 2.ª maior acima</td><td>Sol maior</td></tr>
@@ -626,9 +678,18 @@ function formaNotas(K,ch,nome){
   const l=[0,0,1,1,2,3,3,4,4,5,5,6][mod(m,12)];return {d:l+7*(Math.floor(m/12)-1),midi:m};});}
 
 /* ---- ritmos de acompanhamento por papel e nível ---- */
+/* rítmica aditiva (a partir de J. E. Gramani): grupos de 3 e 2 contra o pulso regular do baixo */
+function aditivo(SL,P){
+ if(P===6)return SL%12===0?Array(SL/4).fill(4):null;          /* 6/8: 2+2+2 colcheias, a hemíola */
+ if(SL===8)return [3,3,2];                                    /* 2/4 e meio compasso de 4/4: 3+3+2 */
+ if(SL===16)return [6,6,4];
+ if(SL===12)return [6,6];                                     /* 3/4: dois tempos pontuados, a hemíola */
+ return null;}
+let ADITIVO=false;
 function ritmo(papel,id,L,SL,P,final){
  const nb=SL/P, inteiro=Number.isInteger(nb);
  if(final||!inteiro)return [[0,SL,papel==='B'?'r':'x']];
+ if(ADITIVO&&L>=2&&papel!=='B'){const ad=aditivo(SL,P); if(ad){let o=0;return ad.map((d,k)=>{const r=[o,d,papel==='H'&&L>=3&&k%2?'y':'x'];o+=d;return r;});}}
  const pul=(f)=>{const o=[];for(let k=0;k<nb;k++)o.push(f(k));return o.flat();};
  if(papel==='B'){
   if(id==='cb'&&L<3)return [[0,SL,'r']];
@@ -647,6 +708,7 @@ function ritmo(papel,id,L,SL,P,final){
  return pul(k=>[[k*P,P,k%2?'y':'x']]);}
 function batida(L,SL,P,final){
  if(final)return [SL];
+ if(ADITIVO&&L>=2){const ad=aditivo(SL,P);if(ad)return ad;}
  if(L===1)return SL%P===0?Array(SL/P).fill(P):[SL];
  if(L===2)return Array(SL/2).fill(2);
  if(SL%8===0)return Array(SL/8).fill([3,3,2]).flat();
@@ -655,6 +717,14 @@ function batida(L,SL,P,final){
 const PERC_LETRA={pe:'F',coxa:'A',palma:'c',estalo:'e'}, PERC_XML={pe:['F',4],coxa:['A',4],palma:['C',5],estalo:['E',5]}, PERC_MIDI={pe:36,coxa:45,palma:39,estalo:37};
 function percCompasso(L,len,P,final){
  if(final)return [[0,len,'palma']];
+ if(ADITIVO&&L>=2){
+  /* duas linhas: os pés no pulso, as palmas na série aditiva */
+  const segs=[];for(let s=0;s<len;){const SL=P===4&&len===16?8:len;segs.push([s,SL]);s+=SL;}
+  const palmas=new Set(), pes=new Set();
+  segs.forEach(([s0,SL])=>{const ad=aditivo(SL,P)||[SL];let o=s0;ad.forEach(d=>{palmas.add(o);o+=d;});});
+  for(let b=0;b<len;b+=P)pes.add(b);
+  const on=[...new Set([...palmas,...pes])].sort((a,b)=>a-b);
+  return on.map((t,i)=>{const du=(on[i+1]??len)-t, p=palmas.has(t), q=pes.has(t);return [t,du,p&&q?'palma+pe':p?'palma':'pe'];});}
  const nb=len/P; if(!Number.isInteger(nb))return [[0,len,'pe']];
  const o=[];
  for(let k=0;k<nb;k++){const b=k*P;
@@ -761,7 +831,9 @@ function arranja(song,op){
   if(pres.includes('tc1')&&h!=='tc1'){
    const nb=g.len/P, v=voicing(K,ch,prev.tc1||66,...rC('tc1',L));
    if(v){prev.tc1=(v[0].midi+v[2].midi)/2; const ev=(s,du)=>parts.tc1[g.mi].push({s:g.s+s,dur:du,...v[0],ac:v.slice(1)});
-    if(final||L===1||!Number.isInteger(nb)||nb<2)ev(0,g.len);
+    const adT=ADITIVO&&L>=2&&!final?aditivo(g.len,P):null;
+    if(adT){let o=0;adT.forEach(d=>{ev(o,d);o+=d;});}
+    else if(final||L===1||!Number.isInteger(nb)||nb<2)ev(0,g.len);
     else if(L===2){parts.tc1[g.mi].push({s:g.s,dur:P,rest:1});for(let k=1;k<nb;k++)ev(k*P,P);}
     else for(let k=0;k<nb;k++){parts.tc1[g.mi].push({s:g.s+k*P,dur:2,rest:1});ev(k*P+2,P-2);}}}
   if(pres.includes('tc2')){
@@ -773,7 +845,7 @@ function arranja(song,op){
  });
  /* percussão corporal, por compasso */
  if(pres.includes('pc'))mel.forEach((m,mi)=>{if(m.pickup)return;
-  percCompasso(L,m.len,P,mi===mel.length-1).forEach(([s,du,t])=>parts.pc[mi].push({s,dur:du,pc:t,d:0,midi:0}));});
+  percCompasso(L,m.len,P,mi===mel.length-1).forEach(([s,du,t])=>{const [a,b]=t.split('+');parts.pc[mi].push(b?{s,dur:du,pc:a,pcs:[b],d:0,midi:0}:{s,dur:du,pc:t,d:0,midi:0});});});
  /* limpa sobreposições: a melodia manda; o resto vira pausa */
  pres.forEach(id=>parts[id]=parts[id].map((evs,mi)=>limpa(evs,mel[mi].len)));
  if(vozes.length&&!song.letra)avisos.push('A letra desta canção ainda não está alinhada nota a nota: o coro canta em "lu" ou com a letra, à sua maneira.');
@@ -908,7 +980,7 @@ function abcCompasso(evs,sig,P,acs,modo){
    const lig=(k<ps.length-1||(k===ps.length-1&&e.lig))?'-':'';
    if(e.rest)out+=ac+'z'+(d===1?'':d);
    else if(modo==='gt')out+=ac+'B'+(d===1?'':d);
-   else if(e.pc)out+=ac+PERC_LETRA[e.pc]+(d===1?'':d);
+   else if(e.pc)out+=ac+(e.pcs?'['+[e.pc,...e.pcs].map(p=>PERC_LETRA[p]).join('')+']':PERC_LETRA[e.pc])+(d===1?'':d);
    else if(e.ac)out+=ac+'['+[e,...e.ac].map(n=>abcNota(n,d,est,sig,true)).join('')+']'+(d===1?'':d)+lig;
    else out+=ac+abcNota(e,d,est,sig)+lig;
    if(!e.rest&&k===0&&!e.cont&&!e.pc&&modo!=='gt')w.push(e.syl?e.syl:'*');
@@ -969,7 +1041,7 @@ function geraXML(a,ids){
      const ligIn=pi>0||e.cont, ligOut=pi<ps.length-1||e.lig;
      const nota=(n,acorde,primeira)=>{let y='<note>'+(acorde?'<chord/>':'');
       if(e.rest)y+='<rest/>';
-      else if(e.pc){const [st,oc]=PERC_XML[e.pc];y+='<unpitched><display-step>'+st+'</display-step><display-octave>'+oc+'</display-octave></unpitched>';}
+      else if(e.pc){const [st,oc]=PERC_XML[n.pc||e.pc];y+='<unpitched><display-step>'+st+'</display-step><display-octave>'+oc+'</display-octave></unpitched>';}
       else{const l=lOf(n.d),o=oOf(n.d),al=accOf(n);y+='<pitch><step>'+LET[l]+'</step>'+(al?'<alter>'+al+'</alter>':'')+'<octave>'+o+'</octave></pitch>';}
       y+='<duration>'+d+'</duration>';
       const tie=!e.rest&&!e.pc;
@@ -979,7 +1051,7 @@ function geraXML(a,ids){
       if(tie&&(ligIn||ligOut))y+='<notations>'+(ligIn?'<tied type="stop"/>':'')+(ligOut?'<tied type="start"/>':'')+'</notations>';
       if(primeira&&!e.rest&&pi===0&&e.syl){const s=e.syl,sy=s.ini&&s.fim?'single':s.ini?'begin':s.fim?'end':'middle';y+='<lyric number="1"><syllabic>'+sy+'</syllabic><text>'+xe(s.t)+'</text></lyric>';}
       return y+'</note>';};
-     x+=nota(e,false,true); (e.ac||[]).forEach(n=>x+=nota(n,true,false));});});
+     x+=nota(e,false,true); (e.ac||[]).forEach(n=>x+=nota(n,true,false)); if(pi===0)(e.pcs||[]).forEach(p=>x+=nota({pc:p},true,false));});});
    if(mi===a.parts[id].length-1)x+='<barline location="right"><bar-style>light-heavy</bar-style></barline>';
    x+='</measure>\n';});
   x+='</part>\n';});
@@ -990,7 +1062,7 @@ function eventosDe(a,id){
  const out=[]; let t0=0, aberto=null; const s=INST[id].tr[1];
  a.parts[id].forEach((m,mi)=>{m.forEach(e=>{
   if(e.rest){aberto=null;return;}
-  if(e.pc){out.push({t:t0+e.s,dur:e.dur,pc:e.pc,mi});return;}
+  if(e.pc){[e.pc,...(e.pcs||[])].forEach(p=>out.push({t:t0+e.s,dur:e.dur,pc:p,mi}));return;}
   if(e.cont&&aberto){aberto.dur+=e.dur;if(!e.lig)aberto=null;return;}
   const ev={t:t0+e.s,dur:e.dur,midis:[e,...(e.ac||[])].map(n=>n.midi-s),mi,gt:e.gt};out.push(ev);aberto=e.lig?ev:null;}); t0+=a.mlens[mi];});
  return out;}
@@ -1239,6 +1311,8 @@ function ui(){
  $('#uN').innerHTML=[2,3,4].map(n=>'<button type="button" class="chip" data-un="'+n+'" aria-pressed="'+(st.uN===n)+'">'+n+' vozes</button>').join('');
  $('#nivel').innerHTML=NIVEIS.map(([n,t])=>'<button type="button" class="chip" data-n="'+n+'" aria-pressed="'+(st.L===n)+'"><b>'+n+'</b><small>'+t+'</small></button>').join('');
  $('#nivelDica').textContent=DICA_NIVEL[st.L];
+ $$('#aditivo [data-ad]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.ad===(st.aditivo?1:0))));
+ $('#aditivoDica').textContent=st.aditivo?(st.L<2?'O ritmo aditivo vale a partir do nível 2.':'O baixo marca o pulso; as vozes internas, o violão e as palmas agrupam em 3+3+2 (em 3/4 e 6/8, a hemíola). Os pés da percussão seguem o pulso: duas linhas ao mesmo tempo, como propõe Gramani.'):'Acompanhamento marcando o pulso do compasso.';
  $('#bpm').value=st.bpm; $('#bpmV').textContent=st.bpm;}
 let song=null, arrAtual=null;
 const palco=Palco({papel:'#papel',ver:'#ver',btn:'#tocar',sub:(a,v)=>{const kp=v&&v!=='grade'&&a.kp[v]; return (v&&v!=='grade'?nomeVista(v)+' · ':'Arranjo · ')+(kp&&kp.f!==a.K.f?'escrito em '+nomeKey(kp)+' (som real: '+a.K.nome+')':a.K.nome)+' · nível '+a.L;},aoVer:v=>quemOpcoes(v)});
@@ -1263,6 +1337,7 @@ function refaz(){
  opcoesMel(pres);
  const tl=KEYS.filter(k=>k.min===song.K.min);
  if(st.tom!=='auto'&&!tl.some(k=>k.id===st.tom))st.tom='auto';
+ ADITIVO=!!st.aditivo;
  const a=arranja(song,{forma:pres,L:st.L,tom:st.tom,mel:st.mel,bpm:st.bpm});
  arrAtual=a;
  $('#tom').innerHTML='<option value="auto">Automática ('+a.K.nome+')</option>'+tl.map(k=>'<option value="'+k.id+'">'+k.nome+'</option>').join('');
@@ -1325,6 +1400,7 @@ $('#uN').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!
 $('#presets').addEventListener('change',e=>{const i=+e.target.value;if(i<0)return;st.forma=PRESETS[i][1].slice();st.tom='auto';ui();refaz();});
 $('#nivel').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;st.L=+b.dataset.n;ui();refaz();});
 $('#tom').addEventListener('change',e=>{st.tom=e.target.value;refaz();});
+$('#aditivo').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;st.aditivo=b.dataset.ad==='1';ui();refaz();});
 $('#mel').addEventListener('change',e=>{st.mel=e.target.value;refaz();});
 $('#bpm').addEventListener('input',e=>{st.bpm=+e.target.value;$('#bpmV').textContent=st.bpm;if(arrAtual)arrAtual.bpm=st.bpm;guarda.set('st2',st);});
 $('#bpm').addEventListener('change',()=>refaz());
@@ -1376,8 +1452,8 @@ $$('[data-aqexp]').forEach(b=>b.addEventListener('click',()=>palcoAq.exporta(b.d
    Aba Jogos
    ============================================================ */
 const CELULAS={1:[{r:[4],s:['Tá']},{r:[4],s:['Tá']},{r:[2,2],s:['Ti','ti']},{r:[2,2],s:['Ti','ti']},{r:[-4],s:['Sh']},{r:[8],s:['Tá-á']}],
- 2:[{r:[1,1,1,1],s:['Ti','ri','ti','ri']},{r:[2,1,1],s:['Ti','ti','ri']},{r:[1,1,2],s:['Ti','ri','ti']},{r:[6,2],s:['Tá-a','ti']}],
- 3:[{r:[3,1],s:['Tá','ri']},{r:[2,4,2],s:['Ti','tá','ti']},{r:[-2,2],s:['Sh','ti']},{r:[12],s:['Tá-á-á']}]};
+ 2:[{r:[1,1,1,1],s:['Ti','ri','ti','ri']},{r:[2,1,1],s:['Ti','ti','ri']},{r:[1,1,2],s:['Ti','ri','ti']},{r:[6,2],s:['Tá-a','ti']},{r:[6,6,4],s:['Tá-ki-ta','Tá-ki-ta','Tá-ka']}],
+ 3:[{r:[3,1],s:['Tá','ri']},{r:[2,4,2],s:['Ti','tá','ti']},{r:[-2,2],s:['Sh','ti']},{r:[12],s:['Tá-á-á']},{r:[4,6,6],s:['Tá-ka','Tá-ki-ta','Tá-ki-ta']},{r:[3,3,2],s:['Tá','á','Ti']}]};
 /* fontes do eco: cordas soltas, flauta doce, voz ou palmas (alturas escritas) */
 const ECO={violino:{id:'vl1',n:CORDAS.violino},viola:{id:'va',n:CORDAS.viola},violoncelo:{id:'vc',n:CORDAS.violoncelo},contrabaixo:{id:'cb',n:CORDAS.contrabaixo},
  'flauta doce':{id:'doce',n:[['Sol',67],['Lá',69],['Si',71],['Dó',72]]},voz:{id:'sop',n:[['Dó',60],['Ré',62],['Mi',64],['Sol',67]]},
@@ -1415,6 +1491,8 @@ const ILU={
  canone:()=>ilu('Cada naipe entra um pouco depois do anterior',[0,1,2].map(k=>'<rect x="'+(30+k*40)+'" y="'+(24+k*28)+'" width="150" height="18" rx="9" fill="'+[IU,IA,IV][k]+'"/>'+tx(18,38+k*28,String(k+1),{a:'middle'})).join('')+tx(150,114,'mesma frase, entradas em escada')),
  detetive:()=>ilu('A segunda nota está alta, baixa ou afinada?',pauta(30,150,38)+nota(66,60)+nota(114,52,IU)+tx(140,40,'?',{s:26,c:IU})+seta(190,70,190,30,IA)+seta(222,30,222,70,IA)+'<path d="M176,92 H236" stroke="'+IA+'" stroke-width="3"/>'+tx(206,112,'alta · baixa · afinada',{s:11})),
  timbre:()=>ilu('De olhos fechados, quem está tocando?',P(50,36,IA,{olhos:1})+bolha(86,16,34,'?',IU)+'<ellipse cx="160" cy="64" rx="13" ry="18" fill="#9a5b13"/><path d="M160,46 V22" stroke="'+IK+'" stroke-width="3"/><path d="M196,40 L248,30" stroke="'+IK+'" stroke-width="5" stroke-linecap="round"/>'+tx(200,104,'violino? flauta?')),
+ duas:()=>ilu('Pés no pulso e voz na série de 3 e 2',P(46,30,IK)+tx(46,110,'pés')+[0,1,2,3,4,5,6,7].map(k=>'<circle cx="'+(94+k*20)+'" cy="96" r="'+(k%2?3:6)+'" fill="'+IK+'"/>').join('')+'<rect x="86" y="36" width="58" height="18" rx="9" fill="'+IU+'"/><rect x="148" y="36" width="58" height="18" rx="9" fill="#8a6500"/><rect x="210" y="36" width="38" height="18" rx="9" fill="'+IU+'"/>'+tx(115,49,'Tá-ki-ta',{c:'#fff',s:10})+tx(177,49,'Tá-ki-ta',{c:'#fff',s:10})+tx(229,49,'Tá-ka',{c:'#fff',s:10})+tx(167,78,'3 + 3 + 2',{s:13})),
+ ciclo:()=>ilu('Uma frase de 5 colcheias gira sobre o compasso de 4',[0,1,2,3,4].map(k=>'<rect x="'+(18+k*46)+'" y="28" width="42" height="16" rx="8" fill="'+(k===0?IU:'#e7c9b5')+'"/>').join('')+tx(130,22,'5 colcheias',{s:11})+[0,1,2,3,4].map(k=>'<rect x="'+(18+k*46)+'" y="64" width="'+(k===4?42:36)+'" height="16" rx="8" fill="'+(k===0?IA:'#b9d6d3')+'"/>').join('')+tx(130,98,'compasso de 4: o encontro volta depois de 5 compassos',{s:10})),
  pumpa:()=>ilu('Os graves fazem pum no tempo e os médios pá no contratempo',P(60,40,IK)+bolha(60,16,52,'pum',IK)+P(190,40,IU)+bolha(190,16,46,'pá',IU)+[0,1,2,3].map(k=>'<circle cx="'+(88+k*28)+'" cy="100" r="'+(k%2?6:9)+'" fill="'+(k%2?IU:IK)+'"/>').join(''))};
 /* os três passos do eco */
 const PASSO_ECO=[
@@ -1489,6 +1567,69 @@ $('#ecoTocar').addEventListener('click',()=>{
  evs.push({t:t3*sec,dur:0.1,vis:()=>{eco.revelado=true;desenhaEco();faseEco('confere','Confiram: era assim','Leiam as sílabas juntos. Repetir a rodada ou sortear outro ritmo?',0);}});
  eco.rodando=true; bt.querySelector('span').textContent='Parar';
  agenda(evs,()=>{eco.rodando=false;bt.querySelector('span').textContent='Começar rodada';});});
+/* ---- duas linhas (dissociação rítmica, a partir de Gramani) ---- */
+const duas={tipo:'cabe',serie:[],cima:'voz',rodando:false};
+const TIPOS_DUAS={cabe:['Cabe no compasso','grupos de 2 e 3 que fecham a cada compasso'],desmedida:['Ciclo maior que o compasso','a série tem 5 ou 7 colcheias: só reencontra o pulso depois de alguns compassos'],proporcao:['Série 2-1','durações na proporção de 2 para 1, colcheia e semicolcheia']};
+const SILAB={1:['Ti'],2:['Tá','ka'],3:['Tá','ki','ta'],4:['Tá','ka','ti','ki']};
+function novaSerie(){
+ const L=st.L, r=n=>Math.floor(Math.random()*n);
+ if(duas.tipo==='cabe'){const op=L===1?[[2,2,4],[4,2,2],[2,4,2],[4,4]]:[[3,3,2],[2,3,3],[3,2,3],[3,3,2],[2,2,2,2]];
+  duas.serie=[...op[r(op.length)],...op[r(op.length)]];duas.unid=2;}
+ else if(duas.tipo==='desmedida'){const op=L>=3?[[2,3],[3,2],[2,2,3],[3,2,2],[2,3,2]]:[[2,3],[3,2]];duas.serie=op[r(op.length)];duas.unid=2;}
+ else{const op=[[2,1],[2,1,1],[2,2,1],[1,2],[2,1,2,1,1,1]];duas.serie=op[r(op.length)];duas.unid=1;}
+ desenhaDuas();}
+/* linha do tempo em semicolcheias: a série (cima) e o pulso dos pés (baixo) */
+function linhasDuas(){
+ const u=duas.unid, ciclo=duas.serie.reduce((a,b)=>a+b,0)*u, M=16;
+ let tot=ciclo; while(tot%M)tot+=ciclo; if(duas.tipo!=='desmedida')tot=Math.max(tot,2*M);
+ const cima=[]; for(let t=0,k=0;t<tot;k++){const g=duas.serie[k%duas.serie.length]*u;cima.push({t,dur:g,k});t+=g;}
+ const pes=[]; for(let t=0;t<tot;t+=4)pes.push({t,dur:4});
+ return {tot,ciclo,cima,pes};}
+function desenhaDuas(){
+ const {tot,ciclo,cima}=linhasDuas(), u=duas.unid;
+ $('#duasTipo').innerHTML=Object.entries(TIPOS_DUAS).map(([k,[n]])=>'<button type="button" class="chip" data-dt="'+k+'" aria-pressed="'+(duas.tipo===k)+'">'+n+'</button>').join('');
+ const nM=tot/16, serieTxt=duas.serie.join(' + ');
+ $('#duasFase').textContent=(duas.cima==='voz'?'Série: ':'Série (agora nos pés): ')+serieTxt;
+ $('#duasSub').textContent=TIPOS_DUAS[duas.tipo][1]+(duas.tipo==='desmedida'?' Aqui, '+(ciclo/2)+' colcheias contra o compasso de 4/4: o encontro acontece depois de '+nM+' compassos.':'.');
+ /* grade: uma linha por compasso, células de colcheia (ou semicolcheia na série 2-1) */
+ const passo=duas.tipo==='proporcao'?1:2, por=16/passo;
+ let h='';
+ for(let m=0;m<nM;m++){
+  let c1='',c2='';
+  for(let i=0;i<por;i++){const t=m*16+i*passo, g=cima.find(x=>t>=x.t&&t<x.t+x.dur), ini=g&&g.t===t, sil=g?(SILAB[g.dur/passo]||['Tá'])[(t-g.t)/passo]||'·':'';
+   c1+='<span class="'+(g?'g'+(g.k%2)+(ini?'':' cont'):'vazio')+'" data-t="'+t+'">'+esc(sil)+'</span>';
+   c2+='<span class="'+(t%4===0?'pe':'vazio')+'" data-p="'+t+'">'+(t%4===0?'pé':'')+'</span>';}
+  const col='grid-template-columns:64px repeat('+por+',minmax(0,1fr))';
+  h+='<div class="tlm"><small>Compasso '+(m+1)+'</small><div class="tlc" style="'+col+'"><b>'+(duas.cima==='voz'?'Voz e palmas':'Pés')+'</b>'+c1+'</div><div class="tlc" style="'+col+'"><b>'+(duas.cima==='voz'?'Pés':'Voz e palmas')+'</b>'+c2+'</div></div>';}
+ $('#duasTL').innerHTML=h;
+ /* partitura a duas vozes */
+ const ab=['X:1','M:4/4','L:1/16','Q:1/4=72','%%score [s p]','K:C clef=perc','V:s clef=perc name="'+(duas.cima==='voz'?'Voz e palmas':'Pés')+'"','V:p clef=perc name="'+(duas.cima==='voz'?'Pés':'Voz e palmas')+'"'];
+ const linha=(evs,nota,acento)=>{const bars=[];for(let m=0;m<nM;m++){let txt='';evs.forEach(e=>{const a=Math.max(e.t,m*16),b=Math.min(e.t+e.dur,(m+1)*16);if(b<=a)return;
+   divide(b-a).forEach((d,i,arr)=>{const ini=a===e.t&&i===0, lig=(i<arr.length-1)||(b<e.t+e.dur);txt+=(txt?' ':'')+(ini&&acento?'!>!':'')+nota+(d===1?'':d)+(lig?'-':'');});});bars.push(txt);}return bars.join(' | ')+' |]';};
+ ab.push('[V:s] '+linha(cima,'c',true),'[V:p] '+linha(linhasDuas().pes,'F',false));
+ desenha($('#duasPapel'),ab.join('\n'),larguraPara($('#duasPapel'),['a','b']));}
+$('#duasIlu').innerHTML=ilu('Metade do grupo marca o pulso com os pés; a outra faz a série com voz e palmas',P(40,30,IK)+tx(40,110,'pés: pulso')+[0,1,2,3,4,5,6,7].map(k=>'<circle cx="'+(90+k*20)+'" cy="96" r="'+(k%2?3:6)+'" fill="'+IK+'"/>').join('')+P(232,30,IU)+tx(232,110,'série')+'<rect x="80" y="44" width="54" height="16" rx="8" fill="'+IU+'"/><rect x="138" y="44" width="54" height="16" rx="8" fill="#8a6500"/><rect x="196" y="44" width="10" height="16" rx="5" fill="'+IU+'" opacity=".0"/>'+tx(107,56,'3',{c:'#fff'})+tx(165,56,'3',{c:'#fff'})+'<rect x="80" y="66" width="36" height="16" rx="8" fill="'+IU+'"/>'+tx(98,78,'2',{c:'#fff'}));
+$('#duasTipo').addEventListener('click',e=>{const b=e.target.closest('[data-dt]');if(!b)return;para();duas.tipo=b.dataset.dt;novaSerie();});
+$('#duasNova').addEventListener('click',()=>{para();novaSerie();});
+$('#duasTroca').addEventListener('click',()=>{para();duas.cima=duas.cima==='voz'?'pes':'voz';desenhaDuas();});
+$('#duasTocar').addEventListener('click',()=>{
+ if(duas.rodando){para();return;}
+ const {tot,cima,pes}=linhasDuas(), sec=60/(72*4), som=$('#duasSom').value, evs=[], bt=$('#duasTocar');
+ const rep=duas.tipo==='desmedida'?1:2, T=tot*rep;
+ for(let b=0;b<4;b++)evs.push({t:b*4*sec,clk:b===0});
+ const t0=16, celA=$$('#duasTL [data-t]'), celP=$$('#duasTL [data-p]');
+ const serieNos=duas.cima==='voz';
+ for(let r=0;r<rep;r++){
+  cima.forEach(e=>{const t=(t0+r*tot+e.t)*sec;
+   if(som==='ambas'||som==='serie')evs.push({t,pc:serieNos?'palma':'pe',vol:0.65});
+   evs.push({t,vis:()=>{celA.forEach(x=>x.classList.toggle('agora',+x.dataset.t===e.t));}});});
+  pes.forEach(e=>{const t=(t0+r*tot+e.t)*sec;
+   if(som==='ambas'||som==='pes')evs.push({t,pc:serieNos?'pe':'palma',vol:0.6});
+   if(som==='pulso')evs.push({t,clk:e.t%16===0});
+   evs.push({t,vis:()=>{celP.forEach(x=>x.classList.toggle('agora',+x.dataset.p===e.t));}});});}
+ evs.push({t:(t0+T)*sec,dur:0.1,vis:()=>{celA.forEach(x=>x.classList.remove('agora'));celP.forEach(x=>x.classList.remove('agora'));}});
+ duas.rodando=true; bt.querySelector('span').textContent='Parar';
+ agenda(evs,()=>{duas.rodando=false;bt.querySelector('span').textContent='Ouvir as duas linhas';});});
 /* qual é a corda */
 const cm={inst:'violino',alvo:null,ok:0,tot:0,resp:false};
 function cordasCM(dest){
@@ -1521,14 +1662,17 @@ const CARTAS=[
  {t:'Detetive da afinação',il:'detetive',tags:['Afinação','Escuta'],n:2,min:5,obj:'Perceber se uma nota está alta, baixa ou afinada.',passos:['O professor toca uma nota de referência e depois a mesma nota, às vezes um pouco alta ou baixa.','O grupo responde com a mão: para cima (alta), para baixo (baixa), reta (afinada).','Quem acertar faz a próxima pergunta.'],var:'Em duplas, um estudante pergunta e o outro responde.'},
  {t:'Quem está tocando?',il:'timbre',tags:['Timbre','Sala de aula'],n:1,min:5,obj:'Reconhecer instrumentos e vozes pelo timbre.',passos:['Os estudantes fecham os olhos.','O professor aponta um instrumento ou uma voz, que toca uma frase curta.','A turma diz quem tocou; quem acertar escolhe o próximo.'],var:'Dois instrumentos tocam juntos: quem são os dois?'},
  {t:'Pum-pá',il:'pumpa',app:'pumpa',tags:['Ritmo','Conjunto'],n:2,min:8,obj:'Acompanhar uma canção dividindo tempo e contratempo.',passos:['Gere um arranjo de nível 2: os graves fazem o "pum" no tempo e os médios o "pá" no contratempo.','Cordas em pizzicato, sopros em notas curtas, teclado e violão marcando junto.','O coro canta a melodia por cima.'],var:'Troquem os papéis: quem fazia o pum faz o pá.'},
+ {t:'Pés e voz',il:'duas',app:'duas',tags:['Ritmo','Escuta'],n:2,min:8,obj:'Sentir duas linhas ao mesmo tempo: os pés no pulso e a voz numa série de 2 e 3.',passos:['Todos marcam o pulso com os pés, sem parar.','Por cima, falam uma série que agrupa as colcheias de 3 em 3 e de 2 em 2 ("Tá-ki-ta, Tá-ki-ta, Tá-ka").','Quando estiver firme, as palmas acompanham a voz. Depois, invertam: a série nos pés e o pulso nas palmas.'],var:'Toquem a série no instrumento, numa nota só, enquanto o outro naipe marca o pulso.'},
+ {t:'O ciclo que não fecha',il:'ciclo',app:'duasDesm',tags:['Ritmo','Conjunto'],n:3,min:8,obj:'Ouvir uma frase de 5 colcheias girar sobre o compasso de 4 até reencontrar o começo.',passos:['Um grupo marca o compasso de 4 tempos, acentuando o primeiro.','O outro repete uma frase de 5 colcheias (2 + 3) sem parar.','Todos levantam a mão quando a frase e o compasso voltam a começar juntos.'],var:'Troquem para 7 colcheias (2 + 2 + 3). Quantos compassos até o encontro?'},
  {t:'Acorde em escada',il:'escada',app:'coral',tags:['Afinação','Conjunto'],n:2,min:6,obj:'Construir um acorde afinado de baixo para cima.',passos:['O naipe mais grave toca a tônica e segura.','Os próximos entram com a quinta, depois a terça, depois a oitava.','Cada entrada só vem quando a anterior está parada, sem batimento.'],var:'Façam o acorde com o coro e os instrumentos alternando as entradas.'}];
 let filtro='Todos';
 function desenhaCartas(){
  const tags=['Todos',...new Set(CARTAS.flatMap(c=>c.tags))];
  $('#cartaFiltro').innerHTML=tags.map(t=>'<button type="button" class="chip" data-tag="'+t+'" aria-pressed="'+(filtro===t)+'" style="min-height:38px;padding:6px 11px;font-size:13.5px">'+t+'</button>').join('');
  $('#cartas').innerHTML=CARTAS.map((c,i)=>({c,i})).filter(({c})=>filtro==='Todos'||c.tags.includes(filtro)).map(({c,i})=>'<article class="carta" id="carta'+i+'"><div class="tags">'+c.tags.map(t=>'<span>'+t+'</span>').join('')+'<span>Nível '+c.n+'+</span><span>'+c.min+' min</span></div><h3>'+esc(c.t)+'</h3>'+(ILU[c.il]?ILU[c.il]():'')+'<p>'+esc(c.obj)+'</p><ol>'+c.passos.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol><p class="var"><b>Variação:</b> '+esc(c.var)+'</p>'+(c.app?'<button type="button" class="btn sec abrir" data-app="'+c.app+'">'+APP_TXT[c.app]+'</button>':'')+'</article>').join('');}
-const APP_TXT={eco:'Fazer com o Eco rítmico',ecoEsc:'Abrir o Eco com a partitura escondida',perc:'Gerar arranjo com percussão corporal',canone:'Abrir a Escala em cânone',coral:'Abrir o Coral de afinação',pumpa:'Gerar arranjo de nível 2 (pum-pá)'};
+const APP_TXT={duas:'Abrir o jogo Duas linhas',duasDesm:'Abrir Duas linhas com ciclo maior',eco:'Fazer com o Eco rítmico',ecoEsc:'Abrir o Eco com a partitura escondida',perc:'Gerar arranjo com percussão corporal',canone:'Abrir a Escala em cânone',coral:'Abrir o Coral de afinação',pumpa:'Gerar arranjo de nível 2 (pum-pá)'};
 $('#cartas').addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b)return;const k=b.dataset.app;
+ if(k==='duas'||k==='duasDesm'){para();duas.tipo=k==='duas'?'cabe':'desmedida';novaSerie();$('#jogoDuas').scrollIntoView({behavior:'smooth',block:'start'});return;}
  if(k==='eco'||k==='ecoEsc'){if(k==='ecoEsc'){eco.ver=false;$('#ecoMostra').setAttribute('aria-pressed','false');desenhaEco();}$('#jogoEco').scrollIntoView({behavior:'smooth',block:'start'});return;}
  if(k==='canone'||k==='coral'){aq.tipo=k;abre('aquecimento');window.scrollTo({top:0,behavior:'smooth'});return;}
  if(k==='perc'){st.modo='misto';if(!st.forma.includes('pc'))st.forma.push('pc');if(st.L<2)st.L=2;}
@@ -1546,13 +1690,14 @@ function abre(aba){
  $$('.aba').forEach(s=>s.hidden=s.id!=='aba-'+aba);
  if(aba==='aquecimento')refazAq(); if(aba==='arranjo'&&palco.arr)palco.render();
  if(aba==='jogos'&&!eco.cel.length)novoEco(); else if(aba==='jogos')desenhaEco();
+ if(aba==='jogos'){if(!duas.serie.length)novaSerie();else desenhaDuas();}
  if(location.hash!=='#'+aba)history.replaceState(null,'','#'+aba);}
 $$('nav.abas [data-aba]').forEach(b=>b.addEventListener('click',()=>abre(b.dataset.aba)));
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['arranjo','aquecimento','jogos','sobre'].includes(h))abre(h);});
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={setAditivo:v=>{ADITIVO=v;},configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
