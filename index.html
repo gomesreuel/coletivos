@@ -9,6 +9,8 @@
 <meta name="theme-color" content="#0F5E63">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coletivos">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -42,6 +44,22 @@ header.topo .wrap{display:flex;align-items:center;gap:16px;padding-top:18px;padd
 .marca svg{width:46px;height:46px;flex:none}
 .marca h1{color:#fff;font-size:clamp(26px,3.4vw,36px);font-weight:900;letter-spacing:-.01em}
 .marca p{margin:2px 0 0;font-size:15px;opacity:.88;font-weight:600}
+header.topo .wrap{justify-content:space-between}
+.btInst{border:2px solid rgba(255,255,255,.75);background:transparent;color:#fff;font-weight:800;font-size:14.5px;padding:9px 15px;min-height:44px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btInst:hover{background:rgba(255,255,255,.12)}
+.btInst svg{width:18px;height:18px}
+.veu{position:fixed;inset:0;z-index:50;background:rgba(10,20,20,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.caixa{background:var(--card);color:var(--body);border-radius:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.caixa h2{font-size:24px;font-weight:900;margin:0 0 6px}
+.caixa ol{padding-left:22px;margin:8px 0}.caixa li{margin:0 0 6px}
+.caixa .qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--soft);border-radius:14px;padding:12px;margin:12px 0}
+.caixa .qr svg{width:150px;height:150px;background:#fff;border-radius:8px;padding:6px;flex:none}
+.caixa .qr p{margin:0;font-size:14.5px;flex:1 1 200px}
+.caixa .disp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.caixa .disp div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.caixa .disp .t{display:block;color:var(--ink);font-size:15px;font-weight:900;margin:0 0 3px}
+.caixa .disp b{color:var(--ink)}
+.caixa .disp div.este{border-color:var(--uru);box-shadow:0 0 0 2px color-mix(in srgb,var(--uru) 35%,transparent)}
 nav.abas{position:sticky;top:0;z-index:20;background:var(--head);box-shadow:0 1px 0 rgba(0,0,0,.08)}
 nav.abas .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:4px;padding-bottom:10px;scrollbar-width:none}
 nav.abas .wrap::-webkit-scrollbar{display:none}
@@ -54,6 +72,7 @@ nav.abas button:hover{opacity:1}
   <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#FFFEFA"/><g stroke-width="4.6" stroke-linecap="round"><line x1="14" y1="11" x2="14" y2="53" stroke="#6b4f2a"/><line x1="25.3" y1="17" x2="25.3" y2="53" stroke="#b3261e"/><line x1="36.6" y1="23" x2="36.6" y2="53" stroke="#8a6500"/><line x1="48" y1="29" x2="48" y2="53" stroke="#2b5f8a"/></g><path d="M7 45 Q32 37 58 40" fill="none" stroke="#14302E" stroke-width="3.6" stroke-linecap="round"/><path d="M7 33 Q32 25 58 28" fill="none" stroke="#C2410C" stroke-width="3.6" stroke-linecap="round"/></svg>
   <div><h1>Coletivos</h1><p>Arranjos, jogos e partituras para grupos musicais</p></div>
  </div>
+ <button class="btInst" id="btInst" type="button"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M10 6v6M7.5 9.5 10 12l2.5-2.5"/></svg><span>Instalar no celular ou tablet</span></button>
 </div></header>
 <nav class="abas" aria-label="Seções"><div class="wrap" role="tablist">
  <button role="tab" data-aba="arranjo" aria-selected="true">Arranjo</button>
@@ -387,6 +406,8 @@ table.tr th{color:var(--muted);font-size:13px}
 <div class="sobre">
  <h2>Sobre o Coletivos</h2>
  <p>O Coletivos é o irmão do <a href="https://gomesreuel.github.io/autonomos/">Autônomos</a>: em vez do estudo individual, o trabalho em grupo. Ele prepara o material do ensaio para quem rege orquestras de cordas, bandas, grupos mistos, coros e turmas de escola: arranjos no nível do grupo, com cada parte já escrita para o instrumento que vai tocá-la, aquecimentos e jogos.</p>
+ <h3>Instalar no celular ou tablet</h3>
+ <p>O Coletivos pode ficar na tela do celular ou do tablet como um aplicativo, e abre mesmo sem internet. Abra <b>gomesreuel.github.io/coletivos</b> no aparelho e toque em <b>Instalar no celular ou tablet</b>, no alto da página. No Android, a instalação é direta; no iPhone e no iPad, use o Safari: <b>Compartilhar</b> (□↑) → <b>Adicionar à Tela de Início</b>.</p>
  <h3>Formações</h3>
  <ul>
   <li><b>Cordas:</b> violinos, viola, violoncelo e contrabaixo, com preferência pelas cordas soltas nos níveis iniciais.</li>
@@ -1680,6 +1701,48 @@ $('#cartas').addEventListener('click',e=>{const b=e.target.closest('[data-app]')
  ui();abre('arranjo');refaz();window.scrollTo({top:0,behavior:'smooth'});});
 $('#cartaFiltro').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;filtro=b.dataset.tag;desenhaCartas();});
 $('#sorteia').addEventListener('click',()=>{const vis=$$('.carta');if(!vis.length)return;vis.forEach(c=>c.classList.remove('sorteada'));const c=vis[Math.floor(Math.random()*vis.length)];c.classList.add('sorteada');c.scrollIntoView({behavior:'smooth',block:'center'});});
+
+/* ============================================================
+   Instalar no celular ou tablet
+   ============================================================ */
+const SITE='https://gomesreuel.github.io/coletivos/';
+let pedidoInst=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInst=e;});
+const instalado=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}};
+window.addEventListener('appinstalled',()=>{pedidoInst=null;$('#btInst').hidden=true;});
+if(instalado())$('#btInst').hidden=true;
+function aparelho(){const u=navigator.userAgent||'';
+ if(/iPad|Macintosh/.test(u)&&navigator.maxTouchPoints>1)return 'ipad';
+ if(/iPhone|iPod/.test(u))return 'iphone'; if(/Android/.test(u))return 'android'; return 'computador';}
+function qrSVG(txt){
+ try{if(typeof qrcode==='undefined')return '';const q=qrcode(0,'M');q.addData(txt);q.make();const n=q.getModuleCount();let p='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+='M'+c+','+r+'h1v1h-1z';
+  return '<svg viewBox="-2 -2 '+(n+4)+' '+(n+4)+'" role="img" aria-label="QR Code do endereço do Coletivos"><path d="'+p+'" fill="#14302E"/></svg>';}catch(e){return '';}}
+function carregaQR(){return new Promise(ok=>{if(typeof qrcode!=='undefined')return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=ok;s.onerror=ok;document.head.appendChild(s);});}
+async function abreInstalar(){
+ const noSite=location.hostname==='gomesreuel.github.io', ap=aparelho();
+ if(noSite&&pedidoInst){pedidoInst.prompt();try{await pedidoInst.userChoice;}catch(e){} pedidoInst=null;return;}
+ await carregaQR();
+ const passos={
+  android:['Android','No Chrome, toque no menu ⋮ e em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).'],
+  iphone:['iPhone','No Safari, toque em <b>Compartilhar</b> (□↑) e em <b>Adicionar à Tela de Início</b>.'],
+  ipad:['iPad','No Safari, toque em <b>Compartilhar</b> (□↑), no alto, e em <b>Adicionar à Tela de Início</b>.'],
+  computador:['Computador','No Chrome ou no Edge, clique no ícone de instalar, à direita da barra de endereço.']};
+ const v=document.createElement('div'); v.className='veu'; v.setAttribute('role','dialog'); v.setAttribute('aria-modal','true'); v.setAttribute('aria-label','Instalar o Coletivos');
+ v.innerHTML='<div class="caixa"><h2>Instalar no celular ou tablet</h2>'
+  +'<p>O Coletivos fica na tela do aparelho como um aplicativo e abre mesmo sem internet.'+(noSite?'':' Para instalar, abra o endereço abaixo no celular ou tablet.')+'</p>'
+  +'<div class="qr">'+qrSVG(SITE)+'<p>Aponte a câmera do celular ou do tablet para o código, ou digite:<br><b style="font-size:16px;color:var(--ink)">gomesreuel.github.io/coletivos</b><br><button type="button" class="chip" id="copiaSite" style="margin-top:8px">Copiar o endereço</button></p></div>'
+  +'<div class="disp">'+Object.entries(passos).map(([k,[n,t]])=>'<div class="'+(k===ap?'este':'')+'"><span class="t">'+n+(k===ap?' (este aparelho)':'')+'</span>'+t+'</div>').join('')+'</div>'
+  +'<p class="dica">Os alunos também podem instalar: projete este código na sala.</p>'
+  +'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="btn" id="fechaInst">Fechar</button></div></div>';
+ document.body.appendChild(v);
+ const fecha=()=>{v.remove();$('#btInst').focus();};
+ v.addEventListener('click',e=>{if(e.target===v)fecha();});
+ v.querySelector('#fechaInst').addEventListener('click',fecha);
+ v.addEventListener('keydown',e=>{if(e.key==='Escape')fecha();});
+ v.querySelector('#copiaSite').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(SITE);e.target.textContent='Endereço copiado';}catch(x){e.target.textContent='Copie: '+SITE;}});
+ v.querySelector('#fechaInst').focus();}
+$('#btInst').addEventListener('click',abreInstalar);
 
 /* ============================================================
    Abas e início
