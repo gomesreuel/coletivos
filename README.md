@@ -1,5 +1,7 @@
 # Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais
 
+[![DOI](https://zenodo.org/badge/github/1493245925.svg)](https://doi.org/10.5281/zenodo.25107685)
+
 Ferramenta **livre e gratuita** para professores de grupos musicais: orquestras de cordas, bandas, grupos mistos, coros, turmas de um só instrumento e aulas de música na escola. É o irmão do [Autônomos](https://gomesreuel.github.io/autonomos/): lá o estudo individual, aqui o trabalho em grupo.
 
 Funciona no navegador do computador e do celular, e pode ser **instalada no celular** para abrir sem internet.
@@ -40,6 +42,10 @@ O som usa amostras reais dos instrumentos quando há internet. Sem internet, a p
 As canções vêm de *Música na escola primária* (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico. As melodias e as letras são tradicionais, de domínio público. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.
 
 Os arranjos são gerados pela própria página, por regras de harmonização e de distribuição de vozes. São um ponto de partida: o professor revisa e adapta cada um ao seu grupo.
+
+## Como citar
+
+SILVA, Reuel Gomes da. *Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais*. 2026. DOI: [10.5281/zenodo.25107685](https://doi.org/10.5281/zenodo.25107685). Disponível em: https://gomesreuel.github.io/coletivos/.
 
 ## Autoria
 

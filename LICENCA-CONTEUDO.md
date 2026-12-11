@@ -18,7 +18,7 @@ Texto completo da licença: https://creativecommons.org/licenses/by-sa/4.0/legal
 
 Sugestão de crédito:
 
-> SILVA, Reuel Gomes da. *Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais*. 2026. Disponível em: https://gomesreuel.github.io/coletivos/. Licença CC BY-SA 4.0.
+> SILVA, Reuel Gomes da. *Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais*. 2026. DOI: 10.5281/zenodo.25107685. Disponível em: https://gomesreuel.github.io/coletivos/. Licença CC BY-SA 4.0.
 
 ## O que fica de fora destas licenças
 
