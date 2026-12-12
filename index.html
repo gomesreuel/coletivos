@@ -277,7 +277,8 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
   <div class="exp">
    <button class="btn sec" type="button" data-exp="xml">MusicXML (MuseScore, Finale, Sibelius)</button>
    <button class="btn sec" type="button" data-exp="midi">MIDI</button>
-   <button class="btn sec" type="button" data-exp="html">Grade e partes para imprimir</button>
+   <button class="btn sec" type="button" data-exp="html">PDF para imprimir: grade e partes</button>
+   <button class="btn sec" type="button" data-exp="pdfvista">PDF só desta vista</button>
    <button class="btn sec" type="button" data-exp="abc">Copiar ABC</button>
    <button class="btn sec" type="button" data-exp="print" id="btPrint" hidden>Imprimir</button>
   </div>
@@ -308,7 +309,8 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
   <div class="exp">
    <button class="btn sec" type="button" data-aqexp="xml">MusicXML</button>
    <button class="btn sec" type="button" data-aqexp="midi">MIDI</button>
-   <button class="btn sec" type="button" data-aqexp="html">Grade e partes para imprimir</button>
+   <button class="btn sec" type="button" data-aqexp="html">PDF para imprimir: grade e partes</button>
+   <button class="btn sec" type="button" data-aqexp="pdfvista">PDF só desta vista</button>
    <button class="btn sec" type="button" data-aqexp="abc">Copiar ABC</button>
   </div>
   <p class="msg" id="aqMsg" aria-live="polite"></p>
@@ -502,7 +504,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <h3>Escrever uma melodia</h3>
  <p>Use a mesma escrita do repertório do Autônomos: nota, oitava, dois-pontos e figura. <code>D4:4</code> é um Ré semínima; <code>F#4:8.</code> um Fá sustenido colcheia pontuada; <code>r:4</code> uma pausa de semínima. Separe compassos com <code>|</code> e frases com <code>/</code>. As frases decidem o revezamento da melodia entre os naipes.</p>
  <h3>Levar para fora</h3>
- <p>O arquivo MusicXML abre no MuseScore (gratuito), no Finale, no Sibelius e no Dorico, com as partes separadas, transpostas e editáveis. O MIDI serve para ouvir e para programas de áudio. "Grade e partes para imprimir" gera uma página com a grade e cada parte numa folha.</p>
+ <p>O arquivo MusicXML abre no MuseScore (gratuito), no Finale, no Sibelius e no Dorico, com as partes separadas, transpostas e editáveis. O MIDI serve para ouvir e para programas de áudio. "PDF para imprimir" gera um PDF em A4 com a grade e cada parte em folhas próprias, sem cortar os sistemas entre as páginas; "PDF só desta vista" gera só a parte (ou a grade) que está na tela, para entregar a cada aluno.</p>
  <h3>Repertório</h3>
  <p>As canções vêm de <i>Música na escola primária</i> (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico; as melodias e as letras são tradicionais. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.</p>
  <h3>Como citar</h3>
@@ -1354,7 +1356,12 @@ function Palco(o){
   if(tipo==='xml')return salva(base+'.musicxml',geraXML(a,a.ids),msg);
   if(tipo==='midi')return salva(base+'.mid',new Blob([geraMIDI(a,a.ids)]),msg);
   if(tipo==='print'){try{window.print();}catch(e){}return;}
-  if(tipo==='html')return salva(base+' - grade e partes.html',folhas(a,o.sub?o.sub(a,'grade'):''),msg);};
+  if(tipo==='html'||tipo==='pdfvista'){
+   const vs=tipo==='html'?[{t:'Grade',ids:a.ids,v:'grade'}].concat(a.ids.filter(id=>id!=='tc2'||!a.ids.includes('tc1')).map(id=>({t:nomeVista(id),ids:vistaIds(a,id),v:id}))):[{t:S.ver==='grade'?'Grade':nomeVista(S.ver),ids:S.ids(),v:S.ver}];
+   const nome=base+' - '+(tipo==='html'?'grade e partes':nomeArq(latin(vs[0].t)))+'.pdf';
+   msg.textContent='Gerando o PDF…';
+   try{const blob=await geraPDF(a,vs,v=>o.sub?o.sub(a,v):''); return salva(nome,blob,msg);}
+   catch(e){msg.textContent='Não foi possível montar o PDF aqui; vai a página para imprimir.'; return salva(base+' - grade e partes.html',folhas(a,o.sub?o.sub(a,'grade'):''),msg);}}};
  return S;}
 /* a página com a grade e cada parte numa folha */
 function folhas(a,sub){
@@ -1365,6 +1372,61 @@ function folhas(a,sub){
  tmp.remove();
  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(a.titulo)+' · grade e partes</title><style>body{font-family:Nunito,Arial,sans-serif;margin:0;color:#111}.f{padding:14mm 12mm;page-break-after:always;break-after:page}.f h2{font-size:15px;margin:0 0 6px;color:#0F5E63;letter-spacing:.02em}.f svg{max-width:100%;height:auto}footer{font-size:10px;color:#666;margin-top:8px}@media screen{.f{max-width:800px;margin:0 auto;border-bottom:1px dashed #bbb}}</style></head><body>'
   +pags.map(p=>'<section class="f"><h2>'+esc(p.t)+'</h2>'+p.h+'<footer>Coletivos · '+esc(a.K.nome)+' (som real) · nível '+a.L+'</footer></section>').join('')+'</body></html>';}
+/* PDF em A4: cada sistema inteiro numa página, sem cortar pautas */
+function carregaScript(src,ok){return new Promise((res,rej)=>{if(ok())return res();const s=document.createElement('script');s.src=src;s.onload=()=>ok()?res():rej(new Error('lib'));s.onerror=rej;document.head.appendChild(s);});}
+async function libsPDF(){
+ await carregaScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',()=>window.jspdf&&window.jspdf.jsPDF);
+ await carregaScript('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js',()=>window.svg2pdf&&(window.svg2pdf.svg2pdf||typeof window.svg2pdf==='function'));}
+const latin=t=>String(t).replace(/♭/g,'b').replace(/♯/g,'#').replace(/𝄫/g,'bb').replace(/𝄪/g,'x').replace(/\u2011/g,'-');
+async function geraPDF(a,vistas,subDe){
+ if(!temABC())throw new Error('abc');
+ await libsPDF();
+ const {jsPDF}=window.jspdf, S2P=window.svg2pdf.svg2pdf||window.svg2pdf;
+ const doc=new jsPDF({unit:'mm',format:'a4'});
+ const tmp=document.createElement('div'); tmp.style.cssText='position:absolute;left:-10000px;top:0;width:800px;background:#fff'; document.body.appendChild(tmp);
+ const M=12, W=210-2*M, TOPO=M+7, BASE=297-M-7; let pag=0;
+ try{
+ for(const v of vistas){
+  tmp.innerHTML='<div></div>';
+  const mpl=v.ids.length>1?(v.ids.length>8?3:4):5;
+  ABCJS.renderAbc(tmp.firstChild,latin(geraABC(a,v.ids,mpl,{sub:subDe(v.v),acordes:true})),{staffwidth:720,paddingleft:10,paddingright:10,add_classes:true,format:FONTES});
+  const svg=tmp.querySelector('svg'); if(!svg)continue;
+  svg.querySelectorAll('text,tspan').forEach(n=>{if(n.childNodes.length===1&&n.firstChild.nodeType===3)n.firstChild.nodeValue=latin(n.firstChild.nodeValue);});
+  const r=svg.getBoundingClientRect(), vb=svg.viewBox&&svg.viewBox.baseVal;
+  const wpx=(vb&&vb.width)||parseFloat(svg.getAttribute('width'))||r.width, hpx=(vb&&vb.height)||parseFloat(svg.getAttribute('height'))||r.height;
+  if(!(vb&&vb.width))svg.setAttribute('viewBox','0 0 '+wpx+' '+hpx);
+  /* o "8" da clave de tenor e a figura do andamento saem fora do lugar no PDF: vão como texto */
+  const trocas=[];
+  svg.querySelectorAll('path[data-name="8"],g[data-name="tempo"]').forEach(e=>{try{const b=e.getBBox();
+   trocas.push({b,t:e.getAttribute('data-name')==='tempo'?'semínima = '+a.bpm:'8'});e.remove();}catch(x){}});
+  /* faixa vertical de cada sistema */
+  const faixas=[];
+  for(let L=0,vazio=0;L<300&&vazio<4;L++){const els=svg.querySelectorAll('.abcjs-l'+L); if(!els.length){vazio++;continue;} vazio=0;
+   let y0=1e9,y1=-1e9; els.forEach(e=>{try{const b=e.getBBox();if(b.width||b.height){y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.height);}}catch(x){}});
+   if(y1>y0)faixas.push([y0-6,y1+8]);}
+  if(!faixas.length)faixas.push([0,hpx]);
+  faixas[0][0]=0; faixas[faixas.length-1][1]=Math.min(hpx,faixas[faixas.length-1][1]+6);
+  /* um sistema maior que a página (grade com muitas pautas) diminui a escala */
+  const maior=Math.max(...faixas.map(([p,q])=>q-p)), k=Math.min(W/wpx,(BASE-TOPO)/maior), X=M+(W-wpx*k)/2;
+  /* agrupa sistemas em páginas */
+  const cab=(BASE-TOPO)/k, pags=[]; let ini=0,fim=0;
+  faixas.forEach(([y0,y1],i)=>{if(i>0&&y1-ini>cab){pags.push([ini,fim]);ini=y0;} fim=y1;}); pags.push([ini,fim]);
+  for(let p=0;p<pags.length;p++){
+   const [y0,y1]=pags[p]; if(pag++)doc.addPage();
+   doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,94,99);doc.text(latin(v.t)+(pags.length>1?' ('+(p+1)+'/'+pags.length+')':''),M,M+3);
+   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110,110,110);
+   doc.text(latin('Coletivos · '+a.titulo+' · '+a.K.nome+' (som real) · nível '+a.L),M,297-M+2);
+   doc.text(String(pag),210-M,297-M+2,{align:'right'});
+   doc.saveGraphicsState(); doc.rect(M,TOPO,W,(y1-y0)*k,null); doc.clip(); doc.discardPath();
+   await S2P(svg,doc,{x:X,y:TOPO-y0*k,width:wpx*k,height:hpx*k});
+   doc.restoreGraphicsState();
+   doc.setTextColor(0,0,0);
+   trocas.filter(({b})=>b.y>=y0&&b.y<y1).forEach(({b,t})=>{
+    const yy=TOPO+(b.y-y0+b.height)*k, x=X+b.x*k;
+    if(t==='8'){doc.setFont('times','bold');doc.setFontSize(Math.max(6,b.height*k*2.6));doc.text('8',x,yy);}
+    else{doc.setFont('times','bold');doc.setFontSize(10);doc.text(latin(t),x,yy);}});}}
+ }finally{tmp.remove();}
+ return doc.output('blob');}
 /* desenho de acorde de violão */
 function diagrama(nome){
  const f=FORMAS[nome]; if(!f)return '';
