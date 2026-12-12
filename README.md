@@ -8,7 +8,7 @@ Funciona no navegador do computador e do celular, e pode ser **instalada no celu
 
 ## O que tem
 
-- **Arranjo:** canções folclóricas brasileiras (ou uma melodia sua) arranjadas no nível do grupo, com grade, partes, cifras, letra e som.
+- **Arranjo:** canções folclóricas brasileiras, seis melodias de Natal em domínio público (ou uma melodia sua) arranjadas no nível do grupo, com grade, partes, cifras, letra e som.
   - **Formações:** cordas; sopros (flauta, clarinete, sax alto, trompete, trombone), com as partes já transpostas; coro a 2 ou 4 vozes, com a letra; flauta doce, teclado, violão (cifras, desenhos dos acordes e batida) e percussão corporal; ou um só instrumento dividido em 2, 3 ou 4 vozes.
   - **Três níveis:** primeiros passos, básico e intermediário.
   - **Para o ensaio:** revezamento da melodia entre os naipes e "tocar todos menos a minha parte".
