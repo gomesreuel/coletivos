@@ -329,7 +329,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
 .jogo h2{font-size:clamp(24px,2.8vw,30px);font-weight:900;margin:0 0 4px}
 .jogo>p{margin:0 0 12px}
 .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
-.harm table{border-collapse:collapse;width:100%;font-size:15px}.harm th,.harm td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}.harm th{font-size:13px;color:var(--muted);font-weight:700}
+.harm{overflow-x:auto}.harm table{border-collapse:collapse;width:100%;font-size:15px}.harm small{color:var(--muted);font-size:13px}.harm th,.harm td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}.harm th{font-size:13px;color:var(--muted);font-weight:700}
 .silabas{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
 .silabas span{font-weight:900;font-size:20px;color:var(--ink);background:var(--soft);border-radius:10px;padding:4px 12px}
 .silabas span.p{color:var(--muted);background:transparent;border:1.5px dashed var(--line)}
@@ -512,7 +512,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <h3>Repertório</h3>
  <p>As canções vêm de <i>Música na escola primária</i> (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico; as melodias e as letras são tradicionais. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.</p>
  <h3>Como citar</h3>
- <p>A harmonia é funcional: cada acorde tem grau e função (tônica, subdominante, dominante); no nível 3 entram dominantes secundários (V7/…), que sempre resolvem no grau que preparam, e o IVm de empréstimo modal; e as notas alteradas da melodia pedem acordes alterados já no nível 2. A análise pode aparecer sob as cifras, com a cifra analítica usada no ensino de harmonia popular brasileira (CHEDIAK, Almir. <i>Harmonia &amp; Improvisação</i>, v. 1. Rio de Janeiro: Lumiar, 1986).</p>
+ <p>A harmonia é funcional: cada acorde tem grau e função (tônica, subdominante, dominante); no nível 3 entram dominantes secundários (V7/…), que sempre resolvem no grau que preparam e podem vir com o seu II cadencial, o diminuto de passagem e o IVm de empréstimo modal, e a tabela da harmonia indica a escala de cada acorde para improvisar; e as notas alteradas da melodia pedem acordes alterados já no nível 2. A análise pode aparecer sob as cifras, com a cifra analítica usada no ensino de harmonia popular brasileira (CHEDIAK, Almir. <i>Harmonia &amp; Improvisação</i>, v. 1 e 2. Rio de Janeiro: Lumiar, 1986).</p>
  <p>Os arranjos seguem princípios de orquestração de Rimsky-Korsakov: a melodia em relevo, com o acompanhamento abaixo dela e um grau de dinâmica mais piano; equilíbrio entre naipes (um trompete vale por dois ou mais sopros de madeira); a sensível sem dobrar; respiração dos sopros no fim das frases; e, com coro, acompanhamento leve, sem metais dobrando as vozes e com o contrabaixo em pizzicato. RIMSKY-KORSAKOV, Nikolai. <i>Principles of Orchestration</i>. Ed. Maximilian Steinberg. Trad. Edward Agate. Berlim: Édition Russe de Musique, 1922 (domínio público, IMSLP).</p>
  <p>SILVA, Reuel Gomes da. <i>Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais</i>. 2026. DOI: <a href="https://doi.org/10.5281/zenodo.25107685">10.5281/zenodo.25107685</a>. Disponível em: <a href="https://gomesreuel.github.io/coletivos/">gomesreuel.github.io/coletivos</a>.</p>
  <h3>Autoria e licença</h3>
@@ -725,15 +725,35 @@ const ajusta=(n,lo,hi)=>{while(n.midi>hi&&n.midi-12>=lo)n={d:n.d-7,midi:n.midi-1
 const ROM=['I','II','III','IV','V','VI','VII'];
 function grauTxt(K,ch){
  if(ch.sec!=null)return 'V7/'+ROM[ch.sec];
+ if(ch.dim)return '#'+ROM[ch.r]+'°';
  const b=K.min&&(ch.r===2||ch.r===5||(ch.r===6))?'b':'';
  return b+ROM[ch.r]+(ch.q==='m'?'m':ch.q==='7'?'7':'');}
 const FUNCAO={T:'Tônica',S:'Subdominante',D:'Dominante'};
+/* escala do acorde para improvisar (modos e escalas dos acordes da harmonia popular) */
+const NOMES_PT=['Dó','Dó♯','Ré','Mi♭','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Si♭','Si'], NOMES_PTb=['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Sol♭','Sol','Lá♭','Lá','Si♭','Si'];
+function soletra(raizL,pcs){const sus=['♭♭','♭','','♯','♯♯'];
+ return pcs.map((pc,i)=>{const l=mod(raizL+i,7), nat=NAT[l]; let df=mod(pc-nat,12); if(df>6)df-=12; return PT[l]+(sus[df+2]||'');});}
+function escalaDoAcorde(K,ch,alvo){
+ const raizD=K.l+ch.r+28, raiz=alturaC(K,raizD,ch), rl=lOf(raiz.d);
+ if(ch.dim){const p0=mod(raiz.midi,12), pcs=[0,2,3,5,6,8,9,11].map(x=>mod(p0+x,12)); const tab=K.f<0?NOMES_PTb:NOMES_PT; return {n:'diminuta (tom e semitom)',notas:pcs.map(p=>tab[p])};}
+ if(ch.sec!=null){const tAlvo=altura(K,K.l+ch.sec+28,false).midi, menor=alvo&&alvo.q==='m', base=menor?[0,2,3,5,7,8,11]:[0,2,4,5,7,9,11];
+  const pcsAlvo=base.map(x=>mod(tAlvo+x,12)), i5=4, pcs=[...pcsAlvo.slice(i5),...pcsAlvo.slice(0,i5)];
+  return {n:menor?'mixolídio ♭9 ♭13 (menor harmônica do '+ROM[ch.sec]+')':'mixolídio',notas:soletra(rl,pcs)};}
+ const pcs=[0,1,2,3,4,5,6].map(i=>mod(alturaC(K,raizD+i,ch).midi,12));
+ const MODOS_MA=['iônico (escala maior)','dórico','frígio','lídio','mixolídio','eólio (menor natural)','lócrio'];
+ let n;
+ if(ch.emp)n='dórico (subdominante menor)';
+ else if(!K.min)n=MODOS_MA[ch.r];
+ else n={0:'eólio (menor natural)',3:'dórico',4:'menor harmônica a partir do V',2:'iônico (escala maior)',5:'lídio'}[ch.r]||'modo do tom';
+ if(K.min&&ch.r===4){const t=tonPc(K), mh=[0,2,3,5,7,8,11].map(x=>mod(t+x,12)); return {n,notas:soletra(rl,[...mh.slice(4),...mh.slice(0,4)])};}
+ return {n,notas:soletra(rl,pcs)};}
+function pentaDoTom(K){const t=tonPc(K), pcs=(K.min?[0,3,5,7,10]:[0,2,4,7,9]).map(x=>mod(t+x,12)), sus=K.f<0?NOMES_PTb:NOMES_PT; return pcs.map(p=>sus[p]);}
 let MOSTRA_GRAUS=false;
 const SECUND_MA=[{r:1,alt:{3:1},sec:4},{r:5,alt:{0:1},sec:1},{r:2,alt:{4:1},sec:5},{r:0,alt:{6:-1},sec:3}];
 function acordes(K,L,cromas){
  const tem=pc=>cromas&&cromas.has(pc);
  if(!K.min){const a=[{r:0,q:'',f:'T'},{r:3,q:'',f:'S'},{r:4,q:'',f:'D'}];
-  if(L>=2)a.push({r:4,q:'7',sev:1,f:'D'}); if(L>=3)a.push({r:1,q:'m',raro:1,f:'S'},{r:5,q:'m',raro:1,f:'T'});
+  if(L>=2)a.push({r:4,q:'7',sev:1,f:'D'}); if(L>=3)a.push({r:1,q:'m',raro:1,f:'S'},{r:5,q:'m',raro:1,f:'T'},{r:2,q:'m',raro:1.5,f:'T'});
   /* dominantes secundários: no nível 3, ou já no 2 se a melodia tem a nota alterada deles */
   SECUND_MA.forEach(x=>{const ch={...x,q:'7',sev:1,f:'D'},g=Object.keys(x.alt)[0];
    const pc=mod(alturaC(K,K.l+(+g)+28,ch).midi,12);
@@ -784,6 +804,7 @@ function harmoniza(K,L,mel,num,den){
   /* subdominante menor (empréstimo): vem do IV ou vai para a tônica */
   if(p.emp){if(c.r===0&&!c.sec)v+=2;else if(!(a===b))v-=5;}
   if(c.emp&&p.r===3&&!p.emp)v+=1.2;
+  if(c.sec!=null&&p.q==='m'&&!p.emp&&p.r===mod(c.r+3,7))v+=1.5;   /* II cadencial secundário: IIm → V7/x */
   return v;};
  const dp=[],bk=[];
  for(let i=0;i<n;i++){dp.push([]);bk.push([]);
@@ -798,7 +819,38 @@ function harmoniza(K,L,mel,num,den){
    dp[i][c]=base+best; bk[i][c]=bi;}}
  let c=0; for(let k=1;k<C.length;k++)if(dp[n-1][k]>dp[n-1][c])c=k;
  for(let i=n-1;i>=0;i--){reais[i].ch=C[c]; reais[i].nome=nomeAc(K,C[c]); c=bk[i][c];}
+ if(L>=3)diminutos(K,mel,segs,P);
  return segs;}
+/* diminuto de passagem: entre dois acordes cujas fundamentais distam um tom (I → IIm, IV → V, V → VIm…),
+   a segunda metade do primeiro vira um diminuto sobre o semitom do meio, se a melodia couber nele */
+function dimDe(K,r){
+ const pc0=mod(altura(K,K.l+r+28,false).midi+1,12), alt={};
+ [0,2,4,6].forEach((t,i)=>{const g=mod(r+t,7), nat=mod(altura(K,K.l+g+28,false).midi,12); let df=mod(pc0+3*i-nat,12); if(df>6)df-=12; if(df)alt[g]=df;});
+ return {r,q:'°',sev:1,alt,dim:1,f:'D'};}
+function formaDim(pc){
+ const fa=mod(pc-9,12), fd=mod(pc-2,12);
+ if(fa>=1&&fa<=8)return 'x'+fa+(fa+1)+(fa-1)+(fa+1)+'x';
+ return 'xx'+fd+(fd+1)+fd+(fd+1);}
+function diminutos(K,mel,segs,P){
+ const reais=segs.filter(g=>!g.pickup&&g.ch); let ult=-9;
+ for(let i=0;i<reais.length-2;i++){const g=reais[i],h=reais[i+1];
+  const junto=(h.mi===g.mi&&h.s===g.s+g.len)||(h.mi===g.mi+1&&h.s===0&&g.s+g.len===mel[g.mi].len);
+  if(!junto||i-ult<3)continue;
+  if(g.ch.sec!=null||h.ch.sec!=null||g.ch.emp||h.ch.emp||g.ch.dim)continue;
+  if(mod(h.ch.r-g.ch.r,7)!==1)continue;
+  const a=altura(K,K.l+g.ch.r+28,false).midi, b=altura(K,K.l+h.ch.r+28,false).midi;
+  if(mod(b-a,12)!==2)continue;
+  if(g.len<8)continue;
+  const meio=P===6?g.len-6:g.len-4, ini=g.s+meio, fim=g.s+g.len;
+  const dch=dimDe(K,g.ch.r), pcs=pcsAc(K,dch);
+  const evs=mel[g.mi].evs.filter(e=>!e.rest&&e.s<fim&&e.s+e.dur>ini);
+  if(!evs.length||evs.some(e=>e.s<ini))continue;   /* nenhuma nota atravessa a entrada do diminuto */
+  /* toda nota de um tempo ou mais tem de estar no diminuto; notas curtas de passagem podem ficar de fora */
+  if(evs.some(e=>!pcs.includes(mod(e.midi,12))&&(e.dur>=P||e.s<=ini||e.s%P===0)))continue;
+  if(!evs.some(e=>pcs.includes(mod(e.midi,12))))continue;
+  const nome=nomeAc(K,dch); if(!FORMAS[nome])FORMAS[nome]=formaDim(pcs[0]);
+  const novo={mi:g.mi,s:ini,len:g.len-meio,ch:dch,nome}; g.len=meio;
+  segs.splice(segs.indexOf(g)+1,0,novo); reais.splice(i+1,0,novo); ult=i+1; i++;}}
 
 /* escolhe a nota do acorde mais próxima, dentro da extensão (em som real); cordas soltas valem mais */
 function realiza(K,ch,quais,id,perto,L,evitar,teto,proib){
@@ -1725,13 +1777,17 @@ function refaz(){
  /* harmonia: acordes, graus e funções; cadência final */
  {const vistos=[], ks=new Set();
   a.chords.forEach(c=>{const k=c.nome; if(!ks.has(k)){ks.add(k);vistos.push(c);}});
-  const fx=c=>c.ch.sec!=null?'Dominante secundário: prepara o '+ROM[c.ch.sec]+' grau':c.ch.emp?'Empréstimo modal (subdominante menor, do tom homônimo menor)':FUNCAO[c.ch.f]||'';
-  $('#harm').innerHTML='<table><thead><tr><th>Cifra</th><th>Grau</th><th>Função</th></tr></thead><tbody>'+vistos.map(c=>'<tr><td><b>'+esc(c.nome)+'</b></td><td>'+esc(grauTxt(a.K,c.ch))+'</td><td>'+esc(fx(c))+'</td></tr>').join('')+'</tbody></table>';
+  const fx=c=>c.ch.sec!=null?'Dominante secundário: prepara o '+ROM[c.ch.sec]+' grau':c.ch.dim?'Diminuto de passagem: liga dois acordes pelo semitom do baixo':c.ch.emp?'Empréstimo modal (subdominante menor, do tom homônimo menor)':FUNCAO[c.ch.f]||'';
+  const alvoDe=c=>{const i=a.chords.indexOf(c), x=a.chords[i+1]; return x?x.ch:null;};
+  const esc3=a.L>=3;
+  $('#harm').innerHTML='<table><thead><tr><th>Cifra</th><th>Grau</th><th>Função</th>'+(esc3?'<th>Escala para improvisar</th>':'')+'</tr></thead><tbody>'+vistos.map(c=>{const e=esc3?escalaDoAcorde(a.K,c.ch,alvoDe(c)):null;
+   return '<tr><td><b>'+esc(c.nome)+'</b></td><td>'+esc(grauTxt(a.K,c.ch))+'</td><td>'+esc(fx(c))+'</td>'+(e?'<td><b>'+esc(e.n)+'</b><br><small>'+esc(e.notas.join(' '))+'</small></td>':'')+'</tr>';}).join('')+'</tbody></table>'+
+   '<p class="dica" style="margin-top:8px"><b>Para improvisar:</b> em "Tocar", escolha "Todos menos" a melodia e improvise por cima. '+(a.L===1?'Comece só com a <b>pentatônica do tom</b>: '+esc(pentaDoTom(a.K).join(' '))+'. Nela não há nota "errada" sobre estes acordes.':a.L===2?'Use a <b>pentatônica do tom</b> ('+esc(pentaDoTom(a.K).join(' '))+') e, aos poucos, a escala de '+esc(a.K.nome)+', terminando as frases numa nota do acorde.':'A <b>pentatônica do tom</b> ('+esc(pentaDoTom(a.K).join(' '))+') funciona quase sempre; para seguir a harmonia, use a escala de cada acorde da tabela e repouse nas notas do acorde, passando pelas outras.')+'</p>';
   const n=a.chords.length, u=a.chords[n-1], p=a.chords[n-2];
   let cad='';
   if(p&&u&&u.ch.r===0){cad=p.ch.r===4&&!p.ch.sec?'Termina em cadência perfeita (V → I): dominante resolvendo na tônica.':p.ch.emp?'Termina em cadência plagal menor (IVm → I), com a cor do empréstimo modal.':p.ch.r===3?'Termina em cadência plagal (IV → I), a cadência do "amém".':'';}
-  const ns=[...new Set(a.chords.map(c=>c.ch.sec!=null?'sec':c.ch.emp?'emp':null).filter(Boolean))];
-  $('#harmDica').innerHTML=[cad,ns.includes('sec')?'Os dominantes secundários (V7/…) são acordes de dominante de outro grau: sobem uma quarta para o acorde que preparam.':'',ns.includes('emp')?'O IVm é emprestado do tom menor: a nota abaixada dá um colorido melancólico antes da tônica.':'',MOSTRA_GRAUS?'':'Marque "Mostrar a análise harmônica" para ver os graus na partitura.'].filter(Boolean).join(' ');
+  const ns=[...new Set(a.chords.map(c=>c.ch.sec!=null?'sec':c.ch.emp?'emp':c.ch.dim?'dim':null).filter(Boolean))];
+  $('#harmDica').innerHTML=[cad,ns.includes('sec')?'Os dominantes secundários (V7/…) são acordes de dominante de outro grau: sobem uma quarta para o acorde que preparam.':'',ns.includes('emp')?'O IVm é emprestado do tom menor: a nota abaixada dá um colorido melancólico antes da tônica.':'',ns.includes('dim')?'O diminuto de passagem liga dois acordes com o baixo subindo por semitom, como nas serestas e nos choros.':'',MOSTRA_GRAUS?'':'Marque "Mostrar a análise harmônica" para ver os graus na partitura.'].filter(Boolean).join(' ');
   $('#blocoHarm').hidden=!a.chords.length;}
  /* violão e percussão */
  const temGt=a.ids.includes('gt'); $('#blocoViolao').hidden=!temGt;
@@ -2285,7 +2341,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={grauTxt,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
