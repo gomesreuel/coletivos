@@ -201,6 +201,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
    <div class="campo"><span>Ritmo do acompanhamento</span>
     <div class="chips" id="aditivo" role="group" aria-label="Ritmo do acompanhamento"></div>
     <p class="dica" id="aditivoDica"></p>
+    <label class="dica" style="display:flex;gap:8px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="graus"> Mostrar a análise harmônica (graus) sob as cifras</label>
    </div>
    <label class="campo"><span>Andamento: <b id="bpmV">84</b> por minuto</span><input type="range" id="bpm" min="40" max="132" step="2" value="84"></label>
    </div></details>
@@ -270,6 +271,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
   <div class="avisos" id="avisos" hidden></div>
   <div id="blocoViolao" class="lado" hidden><h3 class="sec">Violão: cifras e batida</h3><div class="acordes" id="acordes"></div><p class="batida" id="batida"></p></div>
   <div id="blocoPerc" class="lado" hidden><h3 class="sec">Percussão corporal</h3><div class="legenda"><span><b>Pé</b>: linha de baixo</span><span><b>Coxa</b>: 2.º espaço</span><span><b>Palma</b>: 3.º espaço</span><span><b>Estalo</b>: 4.º espaço</span></div><p class="dica" id="percDica"></p></div>
+  <div id="blocoHarm" class="lado" hidden><h3 class="sec">A harmonia desta canção</h3><div class="harm" id="harm"></div><p class="dica" id="harmDica"></p></div>
   <h3 class="sec">As partes</h3>
   <div class="partes" id="partes"></div>
   <h3 class="sec">Como ensaiar este arranjo</h3>
@@ -327,6 +329,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
 .jogo h2{font-size:clamp(24px,2.8vw,30px);font-weight:900;margin:0 0 4px}
 .jogo>p{margin:0 0 12px}
 .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.harm table{border-collapse:collapse;width:100%;font-size:15px}.harm th,.harm td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}.harm th{font-size:13px;color:var(--muted);font-weight:700}
 .silabas{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
 .silabas span{font-weight:900;font-size:20px;color:var(--ink);background:var(--soft);border-radius:10px;padding:4px 12px}
 .silabas span.p{color:var(--muted);background:transparent;border:1.5px dashed var(--line)}
@@ -509,6 +512,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <h3>Repertório</h3>
  <p>As canções vêm de <i>Música na escola primária</i> (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico; as melodias e as letras são tradicionais. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.</p>
  <h3>Como citar</h3>
+ <p>A harmonia é funcional: cada acorde tem grau e função (tônica, subdominante, dominante); no nível 3 entram dominantes secundários (V7/…), que sempre resolvem no grau que preparam, e o IVm de empréstimo modal; e as notas alteradas da melodia pedem acordes alterados já no nível 2. A análise pode aparecer sob as cifras, com a cifra analítica usada no ensino de harmonia popular brasileira (CHEDIAK, Almir. <i>Harmonia &amp; Improvisação</i>, v. 1. Rio de Janeiro: Lumiar, 1986).</p>
  <p>Os arranjos seguem princípios de orquestração de Rimsky-Korsakov: a melodia em relevo, com o acompanhamento abaixo dela e um grau de dinâmica mais piano; equilíbrio entre naipes (um trompete vale por dois ou mais sopros de madeira); a sensível sem dobrar; respiração dos sopros no fim das frases; e, com coro, acompanhamento leve, sem metais dobrando as vozes e com o contrabaixo em pizzicato. RIMSKY-KORSAKOV, Nikolai. <i>Principles of Orchestration</i>. Ed. Maximilian Steinberg. Trad. Edward Agate. Berlim: Édition Russe de Musique, 1922 (domínio público, IMSLP).</p>
  <p>SILVA, Reuel Gomes da. <i>Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais</i>. 2026. DOI: <a href="https://doi.org/10.5281/zenodo.25107685">10.5281/zenodo.25107685</a>. Disponível em: <a href="https://gomesreuel.github.io/coletivos/">gomesreuel.github.io/coletivos</a>.</p>
  <h3>Autoria e licença</h3>
@@ -698,10 +702,13 @@ function transpor(src,K){
  return {dl,ds:mT-mS};}
 const SC_MA=[0,2,4,5,7,9,11], SC_ME=[0,2,3,5,7,8,10];
 const tonPc=K=>mod(NAT[K.l]+K.a,12);
-function altura(K,d,sobe){
- const l=lOf(d),o=oOf(d),g=mod(l-K.l,7),pc=mod(tonPc(K)+(K.min?SC_ME:SC_MA)[g]+(K.min&&g===6&&sobe?1:0),12);
+function altura(K,d,sobe,alt){
+ const l=lOf(d),o=oOf(d),g=mod(l-K.l,7),pc=mod(tonPc(K)+(K.min?SC_ME:SC_MA)[g]+(K.min&&g===6&&sobe?1:0)+(alt&&alt[g]||0),12);
  const b=natMidi(l,o); let df=mod(pc-b,12); if(df>6)df-=12; return {d,midi:b+df};}
 const grau=(K,d)=>mod(lOf(d)-K.l,7);
+const alturaC=(K,d,ch)=>altura(K,d,ch&&ch.up,ch&&ch.alt);
+/* classes de altura de um acorde, já com as alterações */
+const pcsAc=(K,ch)=>grausAc(ch).map(t=>mod(alturaC(K,K.l+t+28,ch).midi,12));
 function melhorOitava(notas,id,L){
  const [lo,hi]=rC(id,L); let best=null;
  for(let O=-3;O<=2;O++){
@@ -712,40 +719,80 @@ function melhorOitava(notas,id,L){
 const ajusta=(n,lo,hi)=>{while(n.midi>hi&&n.midi-12>=lo)n={d:n.d-7,midi:n.midi-12};while(n.midi<lo&&n.midi+12<=hi)n={d:n.d+7,midi:n.midi+12};return n;};
 
 /* ---- acordes ---- */
-function acordes(K,L){
- if(!K.min){const a=[{r:0,q:''},{r:3,q:''},{r:4,q:''}];
-  if(L>=2)a.push({r:4,q:'7',sev:1}); if(L>=3)a.push({r:1,q:'m',raro:1},{r:5,q:'m',raro:1}); return a;}
- const a=[{r:0,q:'m'},{r:3,q:'m'},{r:4,q:'',up:1}];
- if(L>=2)a.push({r:4,q:'7',sev:1,up:1},{r:2,q:'',raro:1}); if(L>=3)a.push({r:5,q:'',raro:1}); return a;}
+/* harmonia funcional: T (tônica), S (subdominante), D (dominante); sec = dominante secundário
+   (resolve no grau sec), emp = empréstimo modal (subdominante menor, resolve na tônica) */
+/* cifra analítica (graus), como na harmonia funcional brasileira: I, IIm, V7, V7/II, IVm (AEM)… */
+const ROM=['I','II','III','IV','V','VI','VII'];
+function grauTxt(K,ch){
+ if(ch.sec!=null)return 'V7/'+ROM[ch.sec];
+ const b=K.min&&(ch.r===2||ch.r===5||(ch.r===6))?'b':'';
+ return b+ROM[ch.r]+(ch.q==='m'?'m':ch.q==='7'?'7':'');}
+const FUNCAO={T:'Tônica',S:'Subdominante',D:'Dominante'};
+let MOSTRA_GRAUS=false;
+const SECUND_MA=[{r:1,alt:{3:1},sec:4},{r:5,alt:{0:1},sec:1},{r:2,alt:{4:1},sec:5},{r:0,alt:{6:-1},sec:3}];
+function acordes(K,L,cromas){
+ const tem=pc=>cromas&&cromas.has(pc);
+ if(!K.min){const a=[{r:0,q:'',f:'T'},{r:3,q:'',f:'S'},{r:4,q:'',f:'D'}];
+  if(L>=2)a.push({r:4,q:'7',sev:1,f:'D'}); if(L>=3)a.push({r:1,q:'m',raro:1,f:'S'},{r:5,q:'m',raro:1,f:'T'});
+  /* dominantes secundários: no nível 3, ou já no 2 se a melodia tem a nota alterada deles */
+  SECUND_MA.forEach(x=>{const ch={...x,q:'7',sev:1,f:'D'},g=Object.keys(x.alt)[0];
+   const pc=mod(alturaC(K,K.l+(+g)+28,ch).midi,12);
+   if(L>=3||(L>=2&&tem(pc)))a.push({...ch,raro:L>=3&&!tem(pc)?2:1});});
+  if(L>=3||tem(mod(tonPc(K)+8,12)))a.push({r:3,q:'m',alt:{5:-1},emp:1,raro:2,f:'S'});
+  return a;}
+ const a=[{r:0,q:'m',f:'T'},{r:3,q:'m',f:'S'},{r:4,q:'',up:1,f:'D'}];
+ if(L>=2)a.push({r:4,q:'7',sev:1,up:1,f:'D'},{r:2,q:'',raro:1,f:'T'}); if(L>=3)a.push({r:5,q:'',raro:1,f:'S'});
+ {const ch={r:0,q:'7',sev:1,alt:{2:1},sec:3,f:'D'}, pc=mod(tonPc(K)+4,12);
+  if(L>=3||(L>=2&&tem(pc)))a.push({...ch,raro:L>=3&&!tem(pc)?2:1});}
+ return a;}
 const grausAc=ch=>[0,2,4].concat(ch.sev?[6]:[]).map(i=>mod(ch.r+i,7));
-function nomeAc(K,ch){const n=altura(K,K.l+ch.r+28,false),a=accOf(n);return LET[lOf(n.d)]+(a>0?'#'.repeat(a):'b'.repeat(-a))+ch.q;}
+function nomeAc(K,ch){const n=altura(K,K.l+ch.r+28,false,ch.alt),a=accOf(n);return LET[lOf(n.d)]+(a>0?'#'.repeat(a):'b'.repeat(-a))+ch.q;}
 function harmoniza(K,L,mel,num,den){
  const P=pulsoDe(num,den), segs=[];
+ /* notas da melodia fora da escala: pedem acordes alterados */
+ const escala=new Set([0,1,2,3,4,5,6].map(g=>mod(altura(K,K.l+g+28,false).midi,12)));
+ if(K.min)escala.add(mod(altura(K,K.l+6+28,true).midi,12));
+ const cromas=new Set(); mel.forEach(m=>m.evs.forEach(e=>{if(!e.rest&&!escala.has(mod(e.midi,12)))cromas.add(mod(e.midi,12));}));
  mel.forEach((m,mi)=>{ if(m.pickup){segs.push({mi,s:0,len:m.len,pickup:1});return;}
   const SL=segDe(num,den,m.len); for(let s=0;s<m.len;s+=SL)segs.push({mi,s,len:Math.min(SL,m.len-s)});});
- const C=acordes(K,L), reais=segs.filter(g=>!g.pickup);
+ const C=acordes(K,L,cromas), reais=segs.filter(g=>!g.pickup);
  reais.forEach(g=>{
   const evs=mel[g.mi].evs.filter(e=>!e.rest&&e.s<g.s+g.len&&e.s+e.dur>g.s);
   g.sc=C.map(ch=>{
-   const gs=grausAc(ch); let v=0;
+   const pcs=pcsAc(K,ch); let v=0;
    for(const e of evs){
-    const w=Math.min(e.s+e.dur,g.s+g.len)-Math.max(e.s,g.s), forte=e.s<=g.s?2:(mod(e.s,P)===0?1.3:1), dg=grau(K,e.d);
-    let dentro=gs.includes(dg);
-    if(K.min&&dg===6){const subida=e.midi===altura(K,e.d,true).midi; if(subida&&!ch.up)dentro=false; if(!subida&&ch.up)dentro=false;}
+    const w=Math.min(e.s+e.dur,g.s+g.len)-Math.max(e.s,g.s), forte=e.s<=g.s?2:(mod(e.s,P)===0?1.3:1);
+    const dentro=pcs.includes(mod(e.midi,12));
     v+=dentro?w*forte:-w*forte*((w<=2&&e.s>g.s)?0.25:0.8);}
-   if(ch.sev&&!evs.some(e=>grau(K,e.d)===mod(ch.r+6,7)))v-=g.len*0.6;
-   if(ch.raro)v-=g.len*0.35;
+   const sete=pcs[pcs.length-1];
+   if(ch.sev&&!ch.sec&&!evs.some(e=>mod(e.midi,12)===sete))v-=g.len*0.6;
+   /* o acorde alterado só entra se a melodia não contradiz a nota alterada */
+   if(ch.alt){const ap=Object.keys(ch.alt).map(g=>mod(alturaC(K,K.l+(+g)+28,ch).midi,12)), nat=Object.keys(ch.alt).map(g=>mod(altura(K,K.l+(+g)+28,false).midi,12));
+    if(evs.some(e=>nat.includes(mod(e.midi,12))))v-=g.len*3;
+    if(evs.some(e=>ap.includes(mod(e.midi,12))))v+=g.len*0.8;}
+   if(ch.raro)v-=g.len*0.35*ch.raro;
    return v;});});
  const n=reais.length; if(!n)return segs;
  const tr=(a,b)=>{const p=C[a],c=C[b];let v=0;
-  if(a===b)v+=0.5; if(p.r===4&&c.r===0)v+=2; if(p.r===3&&c.r===4)v+=1; if(p.r===1&&c.r===4)v+=1; if(p.r===4&&c.r===3)v-=2.5; return v;};
+  if(a===b)v+=0.5;
+  if(p.r===4&&!p.sec&&c.r===0&&!c.sec&&!c.emp)v+=2;          /* cadência V → I */
+  if(p.r===3&&!p.emp&&c.r===4&&!c.sec)v+=1; if(p.r===1&&!p.sec&&c.r===4&&!c.sec)v+=1.2;  /* S → D; II cadencial */
+  if(p.r===4&&!p.sec&&c.r===3)v-=2.5;                        /* D → S soa como retrocesso */
+  /* dominante secundário precisa resolver no seu alvo (baixo sobe uma quarta) */
+  if(p.sec!=null){if(c.r===p.sec&&!c.sec&&!c.emp)v+=2.5;else if(!(a===b))v-=14;}
+  if(c.sec!=null&&a===b)v-=1.5;
+  /* subdominante menor (empréstimo): vem do IV ou vai para a tônica */
+  if(p.emp){if(c.r===0&&!c.sec)v+=2;else if(!(a===b))v-=5;}
+  if(c.emp&&p.r===3&&!p.emp)v+=1.2;
+  return v;};
  const dp=[],bk=[];
  for(let i=0;i<n;i++){dp.push([]);bk.push([]);
   for(let c=0;c<C.length;c++){
    let base=reais[i].sc[c];
    if(i===0&&C[c].r===0)base+=2;
-   if(i===n-1)base+=C[c].r===0&&!C[c].sev?12:-12;
-   if(n>2&&i===n-2&&C[c].r===4)base+=2;
+   if(i===n-1)base+=C[c].r===0&&!C[c].sev&&!C[c].sec?12:-12;
+   if(n>2&&i===n-2&&C[c].r===4&&!C[c].sec)base+=2;
+   if(i===0&&(C[c].sec||C[c].emp))base-=6;
    if(i===0){dp[i][c]=base;bk[i][c]=-1;continue;}
    let best=-1e9,bi=0; for(let p=0;p<C.length;p++){const v=dp[i-1][p]+tr(p,c); if(v>best){best=v;bi=p;}}
    dp[i][c]=base+best; bk[i][c]=bi;}}
@@ -759,7 +806,7 @@ function realiza(K,ch,quais,id,perto,L,evitar,teto,proib){
  for(const t of quais){
   const l=mod(K.l+t,7);
   for(let o=0;o<=8;o++){
-   const n=altura(K,l+7*o,ch.up), dentro=n.midi>=lo&&n.midi<=hi;
+   const n=alturaC(K,l+7*o,ch), dentro=n.midi>=lo&&n.midi<=hi;
    let c=Math.abs(n.midi-perto)+(dentro?0:100+Math.min(Math.abs(n.midi-lo),Math.abs(n.midi-hi))*4);
    if(L<=2&&so.includes(n.midi))c-=L===1?4:1.5;
    if(evitar&&evitar.includes(mod(n.midi,12)))c+=7;
@@ -770,7 +817,7 @@ function realiza(K,ch,quais,id,perto,L,evitar,teto,proib){
 /* acorde fechado (três notas) para a mão direita do teclado */
 function voicing(K,ch,perto,lo,hi){
  const ts=ch.sev?[ch.r,mod(ch.r+2,7),mod(ch.r+6,7)]:grausAc(ch), ps=[];
- ts.forEach(t=>{for(let o=2;o<=7;o++){const n=altura(K,mod(K.l+t,7)+7*o,ch.up);if(n.midi>=lo&&n.midi<=hi)ps.push({...n,t});}});
+ ts.forEach(t=>{for(let o=2;o<=7;o++){const n=alturaC(K,mod(K.l+t,7)+7*o,ch);if(n.midi>=lo&&n.midi<=hi)ps.push({...n,t});}});
  ps.sort((a,b)=>a.midi-b.midi); let best=null;
  for(let i=0;i+2<ps.length;i++){const w=ps.slice(i,i+3); if(new Set(w.map(x=>x.t)).size<3)continue;
   const m=(w[0].midi+w[2].midi)/2, c=Math.abs(m-perto); if(!best||c<best.c)best={c,w};}
@@ -779,7 +826,7 @@ function voicing(K,ch,perto,lo,hi){
 const FORMAS={C:'x32010',G:'320003',D:'xx0232',A:'x02220',E:'022100',F:'133211',Bb:'x13331',Eb:'xx1343',Ab:'466544',B:'x24442',
  Am:'x02210',Em:'022000',Dm:'xx0231',Bm:'x24432',Gm:'355333',Cm:'x35543','F#m':'244222','C#m':'x46654',Fm:'133111',
  A7:'x02020',D7:'xx0212',E7:'020100',G7:'320001',B7:'x21202',C7:'x32310',F7:'131211',Bb7:'x13131',Eb7:'xx1323','F#7':'242322',
- 'C#':'x46664','F#':'244322',Db:'x46664',Gb:'244322'};
+ 'C#7':'x43404','G#7':'464544',Bbm:'x13321',Ebm:'xx1342',Abm:'466444','C#':'x46664','F#':'244322',Db:'x46664',Gb:'244322'};
 const AFIN=[40,45,50,55,59,64];
 function formaNotas(K,ch,nome){
  const f=FORMAS[nome]; let ms;
@@ -787,8 +834,8 @@ function formaNotas(K,ch,nome){
  else{const v=voicing(K,ch,55,45,67);ms=v?v.map(x=>x.midi):[48,52,55];}
  /* nome da nota pela harmonia do tom */
  const tons=grausAc(ch);
- return ms.map(m=>{for(const t of tons){const l=mod(K.l+t,7),n=altura(K,l+7*(Math.floor(m/12)-1),ch.up);
-   for(const k of [-7,0,7]){const x=altura(K,n.d+k,ch.up);if(x.midi===m)return x;}}
+ return ms.map(m=>{for(const t of tons){const l=mod(K.l+t,7),n=alturaC(K,l+7*(Math.floor(m/12)-1),ch);
+   for(const k of [-7,0,7]){const x=alturaC(K,n.d+k,ch);if(x.midi===m)return x;}}
   const l=[0,0,1,1,2,3,3,4,4,5,5,6][mod(m,12)];return {d:l+7*(Math.floor(m/12)-1),midi:m};});}
 
 /* ---- ritmos de acompanhamento por papel e nível ---- */
@@ -970,11 +1017,11 @@ function arranja(song,op){
     let n;
     if(e.cont&&ult[v])n=ult[v];
     else if(v==='bai')n=ch?realiza(K,ch,[ch.r],v,ult[v]?ult[v].midi:rC(v,L)[0]+6,L):null;
-    else if(primeira){n=altura(K,sm.d-2,ch&&ch.up);
+    else if(primeira){n=alturaC(K,sm.d-2,ch);
      if(ch&&!grausAc(ch).includes(grau(K,n.d))&&e.dur>2)n=realiza(K,ch,grausAc(ch),v,sm.midi-4,L,null,sm.midi);
      n=ajusta(n,...rC(v,L));}
     else if(L===1||!ch){n=ajusta({d:sm.d-7,midi:sm.midi-12},...rC(v,L));}
-    else{const falta=grausAc(ch).filter(t=>!usados.some(u=>u===mod(altura(K,mod(K.l+t,7)+28,ch.up).midi,12)));
+    else{const falta=grausAc(ch).filter(t=>!usados.some(u=>u===mod(alturaC(K,mod(K.l+t,7)+28,ch).midi,12)));
      const sv=ch.r===4?mod(tonPc(K)+11,12):null;
      n=realiza(K,ch,falta.length?falta:grausAc(ch),v,ult[v]?ult[v].midi:(rC(v,L)[0]+rC(v,L)[1])/2,L,usados,null,sv!=null&&usados.includes(sv)?[sv]:null);}
     if(v!=='bai')primeira=false;
@@ -991,14 +1038,14 @@ function arranja(song,op){
   const melSeg=ref?parts[ref][g.mi].filter(e=>e.mel&&!e.rest&&e.s<g.s+g.len&&e.s+e.dur>g.s):[];
   const tetoMel=melSeg.length?Math.min(...melSeg.map(e=>e.midi)):null;
   /* a sensível (3ª da dominante) não se dobra: se a melodia ou outra parte já a tem, as outras evitam */
-  const sens=ch.r===4?mod(tonPc(K)+11,12):null; let proib=sens!=null&&melSeg.some(e=>mod(e.midi,12)===sens)?[sens]:[];
+  const sens=ch.sec!=null?mod(alturaC(K,K.l+ch.r+2+28,ch).midi,12):(ch.r===4?mod(tonPc(K)+11,12):null); let proib=sens!=null&&melSeg.some(e=>mod(e.midi,12)===sens)?[sens]:[];
   const ordem=ACC.filter(i=>r[i]==='B').concat(ACC.filter(i=>r[i]==='H'),ACC.filter(i=>r[i]==='I'));
   ordem.forEach(id=>{
    const papel=r[id], [lo,hi]=rC(id,L);
    if(papel==='H'&&L>=2&&!final&&ref&&centro(id)<=centro(ref)+2){
     parts[ref][g.mi].filter(e=>e.mel&&!e.rest&&e.s>=g.s&&e.s<g.s+g.len).forEach(e=>{
-     let n=altura(K,e.d-2,ch.up);
-     if(!tons.includes(grau(K,n.d))&&e.dur>2){const s6=altura(K,e.d-5,ch.up); n=tons.includes(grau(K,s6.d))?s6:realiza(K,ch,tons,id,e.midi-4,L);}
+     let n=alturaC(K,e.d-2,ch);
+     if(!tons.includes(grau(K,n.d))&&e.dur>2){const s6=alturaC(K,e.d-5,ch); n=tons.includes(grau(K,s6.d))?s6:realiza(K,ch,tons,id,e.midi-4,L);}
      n=ajusta(n,lo,hi);
      if(sens!=null&&mod(n.midi,12)===sens&&e.s<=g.s)proib=[sens];
      parts[id][g.mi].push({s:e.s,dur:e.dur,d:n.d,midi:n.midi});prev[id]=n.midi;});
@@ -1226,7 +1273,8 @@ function geraABC(a,ids,MPL,op={}){
  h.push('K:'+abcKey(a.K));
  ids.forEach(id=>{const I=INST[id]; const nm=op.nomes===false?'':(id==='tc2'?'':' name="'+I.nome+'" snm="'+I.curto+'"');
   h.push('V:'+id+' clef='+(I.clef==='perc'?'perc':I.clef)+nm+(id==='gt'?' style=rhythm':' style=normal'));});
- const acMap=a.mlens.map(()=>({})); a.chords.forEach(c=>acMap[c.mi][c.s]=c.nome);
+ const graus=op.graus!=null?op.graus:MOSTRA_GRAUS;
+ const acMap=a.mlens.map(()=>({})); a.chords.forEach(c=>acMap[c.mi][c.s]=c.nome+(graus?'""_'+grauTxt(a.K,c.ch):''));
  const n=a.mlens.length;
  for(let i=0;i<n;i+=MPL){const b=Math.min(n,i+MPL);
   ids.forEach((id,k)=>{const cs=[],ws=[], kp=a.kp[id]||a.K, sig=INST[id].fam==='perc'?[0,0,0,0,0,0,0]:sigAcc(kp.f);
@@ -1263,7 +1311,7 @@ function geraXML(a,ids){
     if(k===0)x+='<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit>'+(a.P===6?'<beat-unit-dot/>':'')+'<per-minute>'+a.bpm+'</per-minute></metronome></direction-type><sound tempo="'+(a.P===6?a.bpm*1.5:a.bpm)+'"/></direction>';}
    const est={}, acs=(k===0||id==='gt')?a.chords.filter(c=>c.mi===mi):[];
    m.forEach(e=>{
-    acs.filter(c=>c.s>=e.s&&c.s<e.s+e.dur).forEach(c=>{const r=altura(a.K,a.K.l+c.ch.r+28,false),ra=accOf(r),kd=KIND[c.ch.q]||KIND[''];
+    acs.filter(c=>c.s>=e.s&&c.s<e.s+e.dur).forEach(c=>{const r=altura(a.K,a.K.l+c.ch.r+28,false,c.ch.alt),ra=accOf(r),kd=KIND[c.ch.q]||KIND[''];
      x+='<harmony><root><root-step>'+LET[lOf(r.d)]+'</root-step>'+(ra?'<root-alter>'+ra+'</root-alter>':'')+'</root><kind text="'+kd[1]+'">'+kd[0]+'</kind>'+(c.s>e.s?'<offset>'+(c.s-e.s)+'</offset>':'')+'</harmony>';});
     const ps=divideT(e.s,e.dur,a.P);
     if(!e.rest&&e.txt)x+='<direction placement="above"><direction-type><words>'+xe(e.txt)+'</words></direction-type>'+(e.txt==='pizz.'?'<sound pizzicato="yes"/>':'')+'</direction>';
@@ -1647,6 +1695,7 @@ function refaz(){
  const tl=KEYS.filter(k=>k.min===song.K.min);
  if(st.tom!=='auto'&&!tl.some(k=>k.id===st.tom))st.tom='auto';
  if(!st.estilo)st.estilo=st.aditivo?'aditivo':'pulso';
+ MOSTRA_GRAUS=!!st.graus; $('#graus').checked=MOSTRA_GRAUS;
  ESTILO=estiloCabe(st.estilo,song.num,song.den)?st.estilo:'pulso'; ADITIVO=ESTILO==='aditivo'; estiloUI();
  const a=arranja(song,{forma:pres,L:st.L,tom:st.tom,mel:st.mel,bpm:st.bpm});
  arrAtual=a;
@@ -1673,6 +1722,17 @@ function refaz(){
   if(a.orq&&a.orq.respira.includes(id))linhas.push('Respiração já escrita no fim das frases.');
   if(id==='cb'&&a.orq&&a.orq.pizz)linhas.push('Pizzicato no tempo forte, para não pesar sobre o coro.');
   return '<div class="pt" style="--cor:'+I.cor+'"><h3>'+nomeVista(id)+'</h3><span class="tag">'+esc(pap)+'</span>'+linhas.map(l=>'<p>'+l+'</p>').join('')+'</div>';}).join('');
+ /* harmonia: acordes, graus e funções; cadência final */
+ {const vistos=[], ks=new Set();
+  a.chords.forEach(c=>{const k=c.nome; if(!ks.has(k)){ks.add(k);vistos.push(c);}});
+  const fx=c=>c.ch.sec!=null?'Dominante secundário: prepara o '+ROM[c.ch.sec]+' grau':c.ch.emp?'Empréstimo modal (subdominante menor, do tom homônimo menor)':FUNCAO[c.ch.f]||'';
+  $('#harm').innerHTML='<table><thead><tr><th>Cifra</th><th>Grau</th><th>Função</th></tr></thead><tbody>'+vistos.map(c=>'<tr><td><b>'+esc(c.nome)+'</b></td><td>'+esc(grauTxt(a.K,c.ch))+'</td><td>'+esc(fx(c))+'</td></tr>').join('')+'</tbody></table>';
+  const n=a.chords.length, u=a.chords[n-1], p=a.chords[n-2];
+  let cad='';
+  if(p&&u&&u.ch.r===0){cad=p.ch.r===4&&!p.ch.sec?'Termina em cadência perfeita (V → I): dominante resolvendo na tônica.':p.ch.emp?'Termina em cadência plagal menor (IVm → I), com a cor do empréstimo modal.':p.ch.r===3?'Termina em cadência plagal (IV → I), a cadência do "amém".':'';}
+  const ns=[...new Set(a.chords.map(c=>c.ch.sec!=null?'sec':c.ch.emp?'emp':null).filter(Boolean))];
+  $('#harmDica').innerHTML=[cad,ns.includes('sec')?'Os dominantes secundários (V7/…) são acordes de dominante de outro grau: sobem uma quarta para o acorde que preparam.':'',ns.includes('emp')?'O IVm é emprestado do tom menor: a nota abaixada dá um colorido melancólico antes da tônica.':'',MOSTRA_GRAUS?'':'Marque "Mostrar a análise harmônica" para ver os graus na partitura.'].filter(Boolean).join(' ');
+  $('#blocoHarm').hidden=!a.chords.length;}
  /* violão e percussão */
  const temGt=a.ids.includes('gt'); $('#blocoViolao').hidden=!temGt;
  if(temGt){const ac=[...new Set(a.chords.map(c=>c.nome))];
@@ -1720,6 +1780,7 @@ $('#uN').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!
 $('#presets').addEventListener('change',e=>{const i=+e.target.value;if(i<0)return;st.forma=PRESETS[i][1].slice();st.tom='auto';ui();refaz();});
 $('#nivel').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;st.L=+b.dataset.n;ui();refaz();});
 $('#tom').addEventListener('change',e=>{st.tom=e.target.value;refaz();});
+$('#graus').addEventListener('change',e=>{st.graus=e.target.checked;MOSTRA_GRAUS=st.graus;refaz();});
 $('#aditivo').addEventListener('click',e=>{const b=e.target.closest('[data-est]');if(!b)return;st.estilo=b.dataset.est;st.aditivo=st.estilo==='aditivo';refaz();});
 $('#mel').addEventListener('change',e=>{st.mel=e.target.value;refaz();});
 $('#bpm').addEventListener('input',e=>{st.bpm=+e.target.value;$('#bpmV').textContent=st.bpm;if(arrAtual)arrAtual.bpm=st.bpm;guarda.set('st2',st);});
@@ -2224,7 +2285,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={grauTxt,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
