@@ -192,6 +192,10 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
      <p class="dica" id="uDica">Toda a turma toca o mesmo instrumento, dividida em vozes: a I faz a melodia, a II o contracanto, a III a voz interna e a última o baixo, cada uma na sua faixa do instrumento.</p>
     </div>
    </div>
+   <div class="campo"><span>Estilo do arranjo</span>
+    <div class="chips" id="perfil" role="group" aria-label="Estilo do arranjo"></div>
+    <p class="dica" id="perfilDica"></p>
+   </div>
    <div class="campo"><span>Nível do grupo</span>
     <div class="nivel" id="nivel"></div>
     <p class="dica" id="nivelDica"></p>
@@ -512,6 +516,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <h3>Repertório</h3>
  <p>As canções vêm de <i>Música na escola primária</i> (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico; as melodias e as letras são tradicionais. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.</p>
  <h3>Como citar</h3>
+ <p>O <b>estilo do arranjo</b> escolhe o caráter e o nível escolhe a dificuldade: Escolar (harmonia de cancioneiro), Orquestral (Rimsky-Korsakov, com dobras de timbre), Popular brasileira (harmonia funcional de Chediak e levadas brasileiras) e Rítmico (rítmica aditiva de Gramani), cada um nos três níveis.</p>
  <p>A harmonia é funcional: cada acorde tem grau e função (tônica, subdominante, dominante); no nível 3 entram dominantes secundários (V7/…), que sempre resolvem no grau que preparam e podem vir com o seu II cadencial, o diminuto de passagem e o IVm de empréstimo modal, e a tabela da harmonia indica a escala de cada acorde para improvisar; e as notas alteradas da melodia pedem acordes alterados já no nível 2. A análise pode aparecer sob as cifras, com a cifra analítica usada no ensino de harmonia popular brasileira (CHEDIAK, Almir. <i>Harmonia &amp; Improvisação</i>, v. 1 e 2. Rio de Janeiro: Lumiar, 1986).</p>
  <p>Os arranjos seguem princípios de orquestração de Rimsky-Korsakov: a melodia em relevo, com o acompanhamento abaixo dela e um grau de dinâmica mais piano; equilíbrio entre naipes (um trompete vale por dois ou mais sopros de madeira); a sensível sem dobrar; respiração dos sopros no fim das frases; e, com coro, acompanhamento leve, sem metais dobrando as vozes e com o contrabaixo em pizzicato. RIMSKY-KORSAKOV, Nikolai. <i>Principles of Orchestration</i>. Ed. Maximilian Steinberg. Trad. Edward Agate. Berlim: Édition Russe de Musique, 1922 (domínio público, IMSLP).</p>
  <p>SILVA, Reuel Gomes da. <i>Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais</i>. 2026. DOI: <a href="https://doi.org/10.5281/zenodo.25107685">10.5281/zenodo.25107685</a>. Disponível em: <a href="https://gomesreuel.github.io/coletivos/">gomesreuel.github.io/coletivos</a>.</p>
@@ -748,22 +753,37 @@ function escalaDoAcorde(K,ch,alvo){
  if(K.min&&ch.r===4){const t=tonPc(K), mh=[0,2,3,5,7,8,11].map(x=>mod(t+x,12)); return {n,notas:soletra(rl,[...mh.slice(4),...mh.slice(0,4)])};}
  return {n,notas:soletra(rl,pcs)};}
 function pentaDoTom(K){const t=tonPc(K), pcs=(K.min?[0,3,5,7,10]:[0,2,4,7,9]).map(x=>mod(t+x,12)), sus=K.f<0?NOMES_PTb:NOMES_PT; return pcs.map(p=>sus[p]);}
-let MOSTRA_GRAUS=false;
+let MOSTRA_GRAUS=false, PERFIL='orquestral';
+/* estilo do arranjo: o caráter (harmonia, ritmo, orquestração); o nível continua dando a dificuldade das partes */
+const PERFIS={
+ escolar:{n:'Escolar',d:'Harmonia de cancioneiro, ritmo no pulso e partes bem equilibradas.',
+  niv:['Nível 1: I, IV e V em notas longas.','Nível 2: entra o V7, o baixo "pum-pá" e o contracanto em terças.','Nível 3: entram o IIm e o VIm, com acompanhamento em colcheias.']},
+ orquestral:{n:'Orquestral',d:'Princípios de Rimsky-Korsakov: melodia em relevo, dinâmicas de equilíbrio, respiração dos sopros e dobras de timbre.',
+  niv:['Nível 1: melodia em relevo e dinâmicas, partes em notas longas.','Nível 2: um instrumento de outro naipe dobra a melodia em uníssono ou oitava.','Nível 3: a dobra da melodia troca de timbre de uma frase para outra, e a harmonia ganha dominantes secundários.']},
+ popular:{n:'Popular brasileira',d:'Harmonia funcional (Chediak) e levadas brasileiras: baião, xote, marchinha ou valsa, conforme o compasso, com a análise em graus.',
+  niv:['Nível 1: levada simplificada e harmonia do tom; dominante secundário só se a melodia pedir.','Nível 2: levada completa, V7, IIm e dominantes secundários.','Nível 3: diminutos de passagem, II cadencial, empréstimo modal e escalas para improvisar.']},
+ ritmico:{n:'Rítmico',d:'Rítmica de Gramani: harmonia simples e acompanhamento em grupos de 3 + 3 + 2 contra o pulso.',
+  niv:['Nível 1: o baixo e os pés no pulso; violão e palmas em 3 + 3 + 2.','Nível 2: hemíola e duas linhas ao mesmo tempo nas partes.','Nível 3: camadas aditivas em todas as partes de acompanhamento.']}};
+const ORDEM_PERFIL=['escolar','orquestral','popular','ritmico'];
+/* o que a harmonia pode usar, por estilo e nível (sec/emp: 2 = sempre que couber, 1 = só se a melodia pedir) */
+function harmOpc(L){const p=PERFIL, rico=p==='popular'||p==='orquestral';
+ return {v7:L>=2||p==='popular', iiVi:L>=3||(p==='popular'&&L>=2), iii:rico&&L>=3,
+  sec:p==='popular'?(L>=2?2:1):p==='orquestral'?(L>=3?2:1):1, emp:rico&&L>=3?2:1, dim:p==='popular'&&L>=3};}
 const SECUND_MA=[{r:1,alt:{3:1},sec:4},{r:5,alt:{0:1},sec:1},{r:2,alt:{4:1},sec:5},{r:0,alt:{6:-1},sec:3}];
 function acordes(K,L,cromas){
- const tem=pc=>cromas&&cromas.has(pc);
+ const tem=pc=>cromas&&cromas.has(pc), H=harmOpc(L);
  if(!K.min){const a=[{r:0,q:'',f:'T'},{r:3,q:'',f:'S'},{r:4,q:'',f:'D'}];
-  if(L>=2)a.push({r:4,q:'7',sev:1,f:'D'}); if(L>=3)a.push({r:1,q:'m',raro:1,f:'S'},{r:5,q:'m',raro:1,f:'T'},{r:2,q:'m',raro:1.5,f:'T'});
+  if(H.v7)a.push({r:4,q:'7',sev:1,f:'D'}); if(H.iiVi)a.push({r:1,q:'m',raro:1,f:'S'},{r:5,q:'m',raro:1,f:'T'}); if(H.iii)a.push({r:2,q:'m',raro:1.5,f:'T'});
   /* dominantes secundários: no nível 3, ou já no 2 se a melodia tem a nota alterada deles */
   SECUND_MA.forEach(x=>{const ch={...x,q:'7',sev:1,f:'D'},g=Object.keys(x.alt)[0];
    const pc=mod(alturaC(K,K.l+(+g)+28,ch).midi,12);
-   if(L>=3||(L>=2&&tem(pc)))a.push({...ch,raro:L>=3&&!tem(pc)?2:1});});
-  if(L>=3||tem(mod(tonPc(K)+8,12)))a.push({r:3,q:'m',alt:{5:-1},emp:1,raro:2,f:'S'});
+   if(H.sec===2||tem(pc))a.push({...ch,raro:H.sec===2&&!tem(pc)?2:1});});
+  if(H.emp===2||tem(mod(tonPc(K)+8,12)))a.push({r:3,q:'m',alt:{5:-1},emp:1,raro:2,f:'S'});
   return a;}
  const a=[{r:0,q:'m',f:'T'},{r:3,q:'m',f:'S'},{r:4,q:'',up:1,f:'D'}];
- if(L>=2)a.push({r:4,q:'7',sev:1,up:1,f:'D'},{r:2,q:'',raro:1,f:'T'}); if(L>=3)a.push({r:5,q:'',raro:1,f:'S'});
+ if(H.v7)a.push({r:4,q:'7',sev:1,up:1,f:'D'},{r:2,q:'',raro:1,f:'T'}); if(H.iiVi&&L>=3||H.iii)a.push({r:5,q:'',raro:1,f:'S'});
  {const ch={r:0,q:'7',sev:1,alt:{2:1},sec:3,f:'D'}, pc=mod(tonPc(K)+4,12);
-  if(L>=3||(L>=2&&tem(pc)))a.push({...ch,raro:L>=3&&!tem(pc)?2:1});}
+  if(H.sec===2||tem(pc))a.push({...ch,raro:H.sec===2&&!tem(pc)?2:1});}
  return a;}
 const grausAc=ch=>[0,2,4].concat(ch.sev?[6]:[]).map(i=>mod(ch.r+i,7));
 function nomeAc(K,ch){const n=altura(K,K.l+ch.r+28,false,ch.alt),a=accOf(n);return LET[lOf(n.d)]+(a>0?'#'.repeat(a):'b'.repeat(-a))+ch.q;}
@@ -819,7 +839,7 @@ function harmoniza(K,L,mel,num,den){
    dp[i][c]=base+best; bk[i][c]=bi;}}
  let c=0; for(let k=1;k<C.length;k++)if(dp[n-1][k]>dp[n-1][c])c=k;
  for(let i=n-1;i>=0;i--){reais[i].ch=C[c]; reais[i].nome=nomeAc(K,C[c]); c=bk[i][c];}
- if(L>=3)diminutos(K,mel,segs,P);
+ if(harmOpc(L).dim)diminutos(K,mel,segs,P);
  return segs;}
 /* diminuto de passagem: entre dois acordes cujas fundamentais distam um tom (I → IIm, IV → V, V → VIm…),
    a segunda metade do primeiro vira um diminuto sobre o semitom do meio, se a melodia couber nele */
@@ -955,6 +975,7 @@ function ritmo(papel,id,L,SL,P,final){
  return pul(k=>[[k*P,P,k%2?'y':'x']]);}
 function batida(L,SL,P,final){
  if(final)return [SL];
+ if(ADITIVO&&L===1&&PERFIL==='ritmico'){const ad=aditivo(SL,P);if(ad)return ad;}
  {const E=ESTILOS[ESTILO]; if(E&&E.SL&&E.SL===SL)return E.gt[L-1].slice();}
  if(ADITIVO&&L>=2){const ad=aditivo(SL,P);if(ad)return ad;}
  if(L===1)return SL%P===0?Array(SL/P).fill(P):[SL];
@@ -966,7 +987,7 @@ const PERC_LETRA={pe:'F',coxa:'A',palma:'c',estalo:'e'}, PERC_XML={pe:['F',4],co
 function percCompasso(L,len,P,final){
  if(final)return [[0,len,'palma']];
  {const E=ESTILOS[ESTILO]; if(E&&E.SL&&len%E.SL===0){const o=[];for(let c=0;c<len;c+=E.SL)E.pc[L-1].forEach(([s,d,t])=>o.push([c+s,d,t]));return o;}}
- if(ADITIVO&&L>=2){
+ if(ADITIVO&&(L>=2||PERFIL==='ritmico')){
   /* duas linhas: os pés no pulso, as palmas na série aditiva */
   const segs=[];for(let s=0;s<len;){const SL=P===4&&len===16?8:len;segs.push([s,SL]);s+=SL;}
   const palmas=new Set(), pes=new Set();
@@ -1055,7 +1076,19 @@ function arranja(song,op){
   R.filter(i=>!r[i]).forEach((i,k)=>r[i]=k===0?'H':'I'); if(h)r[h]='M'; return r;};}
  const parts={}; pres.forEach(i=>parts[i]=mel.map(()=>[]));
  const refDe=ph=>dono(ph)||mvoz;
+ /* orquestral: um instrumento de outro naipe dobra a melodia (Rimsky-Korsakov); no nível 3 a dobra troca de timbre entre as frases */
+ let dobras=[]; const Od={};
+ if(PERFIL==='orquestral'&&L>=2&&!mvoz&&op.mel!=='rev'&&donos.length&&!pres.some(i=>i[0]==='u')){
+  const h0=donos[0], sust=pres.filter(i=>['corda','sopro','doce'].includes(INST[i].fam));
+  const cand=sust.filter(i=>i!==h0&&INST[i].r&&centro(i)>=50&&(INST[i].tim!=='metal'||INST[h0].tim==='metal'))
+   .map(i=>{const mo=melhorOitava(todas,i,L);return {i,O:mo.O,c:mo.c+(INST[i].fam===INST[h0].fam?3:0)+(mo.fora>0?100:0)};})
+   .filter(x=>x.c<60).sort((a,b)=>a.c-b.c);
+  const nMax=Math.max(0,sust.length-3);
+  dobras=cand.slice(0,Math.min(L>=3?2:1,nMax)); dobras.forEach(x=>Od[x.i]=x.O); dobras=dobras.map(x=>x.i);}
+ const dobra=ph=>!dobras.length?null:L>=3?(dobras.length>=2?dobras[ph%2]:(ph%2===0?dobras[0]:null)):dobras[0];
  /* melodia nos instrumentos */
+ mel.forEach((m,mi)=>m.evs.forEach(e=>{const dd=dobra(e.ph);
+  if(dd)parts[dd][mi].push(e.rest?{s:e.s,dur:e.dur,rest:1,mel:1,dob:1}:{s:e.s,dur:e.dur,d:e.d+7*Od[dd],midi:e.midi+12*Od[dd],mel:1,dob:1,lig:e.lig,cont:e.cont});}));
  mel.forEach((m,mi)=>m.evs.forEach(e=>{const h=dono(e.ph); if(!h)return;
   parts[h][mi].push(e.rest?{s:e.s,dur:e.dur,rest:1,mel:1}:{s:e.s,dur:e.dur,d:e.d+7*O[h],midi:e.midi+12*O[h],mel:1,syl:mvoz?null:e.syl,lig:e.lig,cont:e.cont});}));
  /* o coro: melodia na voz mais aguda, as outras em bloco, com a mesma letra */
@@ -1093,6 +1126,7 @@ function arranja(song,op){
   const sens=ch.sec!=null?mod(alturaC(K,K.l+ch.r+2+28,ch).midi,12):(ch.r===4?mod(tonPc(K)+11,12):null); let proib=sens!=null&&melSeg.some(e=>mod(e.midi,12)===sens)?[sens]:[];
   const ordem=ACC.filter(i=>r[i]==='B').concat(ACC.filter(i=>r[i]==='H'),ACC.filter(i=>r[i]==='I'));
   ordem.forEach(id=>{
+   if(id===dobra(ph))return;
    const papel=r[id], [lo,hi]=rC(id,L);
    if(papel==='H'&&L>=2&&!final&&ref&&centro(id)<=centro(ref)+2){
     parts[ref][g.mi].filter(e=>e.mel&&!e.rest&&e.s>=g.s&&e.s<g.s+g.len).forEach(e=>{
@@ -1144,7 +1178,7 @@ function arranja(song,op){
  if(vozes.length&&!song.letra)avisos.push('A letra desta canção ainda não está alinhada nota a nota: o coro canta em "lu" ou com a letra, à sua maneira.');
  return finaliza({titulo:song.titulo,K,num:song.num,den:song.den,bpm:op.bpm,mlens:mel.map(m=>m.len),pickup:mel[0].pickup,
   ids:pres,parts,chords:segs.filter(g=>g.nome).map(g=>({mi:g.mi,s:g.s,nome:g.nome,ch:g.ch})),L,orq,
-  donos,rev:op.mel==='rev',letra:song.letra,papeis:papeis(dono(0)),mvoz,avisos});}
+  donos,dobras,rev:op.mel==='rev',letra:song.letra,papeis:papeis(dono(0)),mvoz,avisos});}
 /* ---- orquestração (a partir de N. Rimsky-Korsakov, Princípios de orquestração, 1913):
    respiração dos sopros no fim das frases e dinâmicas que equilibram os naipes */
 const NIV=['pp','p','mp','mf','f'], DYNV={pp:.5,p:.65,mp:.8,mf:1,f:1.15};
@@ -1713,6 +1747,9 @@ function ui(){
  $('#uN').innerHTML=[2,3,4].map(n=>'<button type="button" class="chip" data-un="'+n+'" aria-pressed="'+(st.uN===n)+'">'+n+(ehPc?' camadas':' vozes')+'</button>').join('');
  $('#nivel').innerHTML=NIVEIS.map(([n,t])=>'<button type="button" class="chip" data-n="'+n+'" aria-pressed="'+(st.L===n)+'"><b>'+n+'</b><small>'+t+'</small></button>').join('');
  $('#nivelDica').textContent=DICA_NIVEL[st.L];
+ if(!st.perfil)st.perfil='orquestral';
+ $('#perfil').innerHTML=ORDEM_PERFIL.map(p=>'<button type="button" class="chip" data-perfil="'+p+'" aria-pressed="'+(st.perfil===p)+'">'+PERFIS[p].n+'</button>').join('');
+ $('#perfilDica').textContent=PERFIS[st.perfil].d+' '+PERFIS[st.perfil].niv[st.L-1];
  estiloUI();
  $('#bpm').value=st.bpm; $('#bpmV').textContent=st.bpm;}
 let song=null, arrAtual=null;
@@ -1720,8 +1757,8 @@ function estiloUI(){
  if(!st.estilo)st.estilo=st.aditivo?'aditivo':'pulso';
  const sg=song, num=sg?sg.num:2, den=sg?sg.den:4;
  $('#aditivo').innerHTML=ORDEM_EST.map(e=>{const ok=estiloCabe(e,num,den);
-  return '<button type="button" class="chip" data-est="'+e+'" aria-pressed="'+(st.estilo===e)+'"'+(ok?'':' aria-disabled="true" style="opacity:.45" title="Não cabe no compasso '+num+'/'+den+'"')+'>'+ESTILOS[e].n+'</button>';}).join('');
- const E=ESTILOS[st.estilo]||ESTILOS.pulso, ok=estiloCabe(st.estilo,num,den);
+  return '<button type="button" class="chip" data-est="'+e+'" aria-pressed="'+((st.estilo==='auto'?ESTILO:st.estilo)===e)+'"'+(ok?'':' aria-disabled="true" style="opacity:.45" title="Não cabe no compasso '+num+'/'+den+'"')+'>'+ESTILOS[e].n+'</button>';}).join('');
+ const sel=st.estilo==='auto'?ESTILO:st.estilo, E=ESTILOS[sel]||ESTILOS.pulso, ok=estiloCabe(sel,num,den);
  $('#aditivoDica').textContent=!ok?E.n+' pede compasso '+(E.SL===8?'2/4 ou 4/4':'3/4')+'; esta canção está em '+num+'/'+den+', então o acompanhamento ficou no pulso.':
   (st.estilo==='aditivo'&&st.L<2?'O ritmo aditivo vale a partir do nível 2.':E.d);}
 const palco=Palco({papel:'#papel',ver:'#ver',btn:'#tocar',sub:(a,v)=>{const kp=v&&v!=='grade'&&a.kp[v], curto=window.innerWidth<=760&&v!=='grade'; return (v&&v!=='grade'?(curto?INST[v].curto:nomeVista(v))+' · ':'Arranjo · ')+(kp&&kp.f!==a.K.f?'escrito em '+nomeKey(kp)+(curto?'':' (som real: '+a.K.nome+')'):a.K.nome)+(curto?'':' · nível '+a.L);},aoVer:v=>quemOpcoes(v)});
@@ -1748,14 +1785,16 @@ function refaz(){
  if(st.tom!=='auto'&&!tl.some(k=>k.id===st.tom))st.tom='auto';
  if(!st.estilo)st.estilo=st.aditivo?'aditivo':'pulso';
  MOSTRA_GRAUS=!!st.graus; $('#graus').checked=MOSTRA_GRAUS;
- ESTILO=estiloCabe(st.estilo,song.num,song.den)?st.estilo:'pulso'; ADITIVO=ESTILO==='aditivo'; estiloUI();
+ PERFIL=st.perfil||'orquestral';
+ let est=st.estilo; if(est==='auto')est=['baiao','valsa','xote','marcha'].find(e=>estiloCabe(e,song.num,song.den))||'pulso';
+ ESTILO=ESTILOS[est]&&estiloCabe(est,song.num,song.den)?est:'pulso'; ADITIVO=ESTILO==='aditivo'; estiloUI();
  const a=arranja(song,{forma:pres,L:st.L,tom:st.tom,mel:st.mel,bpm:st.bpm});
  arrAtual=a;
  $('#tom').innerHTML='<option value="auto">Automática ('+a.K.nome+')</option>'+tl.map(k=>'<option value="'+k.id+'">'+k.nome+'</option>').join('');
  $('#tom').value=st.tom;
  $('#arTit').textContent=song.titulo;
  const r=song.src.p?'Música na escola primária, p. '+song.src.p+' · ':'';
- $('#arMeta').innerHTML='<b>'+esc(a.K.nome)+'</b> (som real) · '+a.num+'/'+a.den+' · nível '+a.L+(ESTILO!=='pulso'?' · '+ESTILOS[ESTILO].n:'')+' · '+a.ids.filter(i=>i!=='tc2').length+' partes · '+esc(r+(song.src.g||'Melodia própria'))+(song.src.rev?' · transcrição provisória':'');
+ $('#arMeta').innerHTML='<b>'+esc(a.K.nome)+'</b> (som real) · '+a.num+'/'+a.den+' · nível '+a.L+' · '+PERFIS[PERFIL].n+(ESTILO!=='pulso'?' · '+ESTILOS[ESTILO].n:'')+' · '+a.ids.filter(i=>i!=='tc2').length+' partes · '+esc(r+(song.src.g||'Melodia própria'))+(song.src.rev?' · transcrição provisória':'');
  palco.mostra(a); quemOpcoes(palco.ver);
  const av=$('#avisos'); av.hidden=false;
  if(a.avisos.length){av.className='avisos';av.innerHTML='<p><b>Revise antes de entregar:</b></p><ul>'+a.avisos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p style="margin-top:6px">Experimente outra tonalidade, o nível seguinte ou outro naipe na melodia.</p>';}
@@ -1779,7 +1818,7 @@ function refaz(){
   a.chords.forEach(c=>{const k=c.nome; if(!ks.has(k)){ks.add(k);vistos.push(c);}});
   const fx=c=>c.ch.sec!=null?'Dominante secundário: prepara o '+ROM[c.ch.sec]+' grau':c.ch.dim?'Diminuto de passagem: liga dois acordes pelo semitom do baixo':c.ch.emp?'Empréstimo modal (subdominante menor, do tom homônimo menor)':FUNCAO[c.ch.f]||'';
   const alvoDe=c=>{const i=a.chords.indexOf(c), x=a.chords[i+1]; return x?x.ch:null;};
-  const esc3=a.L>=3;
+  const esc3=a.L>=3||(PERFIL==='popular'&&a.L>=2);
   $('#harm').innerHTML='<table><thead><tr><th>Cifra</th><th>Grau</th><th>Função</th>'+(esc3?'<th>Escala para improvisar</th>':'')+'</tr></thead><tbody>'+vistos.map(c=>{const e=esc3?escalaDoAcorde(a.K,c.ch,alvoDe(c)):null;
    return '<tr><td><b>'+esc(c.nome)+'</b></td><td>'+esc(grauTxt(a.K,c.ch))+'</td><td>'+esc(fx(c))+'</td>'+(e?'<td><b>'+esc(e.n)+'</b><br><small>'+esc(e.notas.join(' '))+'</small></td>':'')+'</tr>';}).join('')+'</tbody></table>'+
    '<p class="dica" style="margin-top:8px"><b>Para improvisar:</b> em "Tocar", escolha "Todos menos" a melodia e improvise por cima. '+(a.L===1?'Comece só com a <b>pentatônica do tom</b>: '+esc(pentaDoTom(a.K).join(' '))+'. Nela não há nota "errada" sobre estes acordes.':a.L===2?'Use a <b>pentatônica do tom</b> ('+esc(pentaDoTom(a.K).join(' '))+') e, aos poucos, a escala de '+esc(a.K.nome)+', terminando as frases numa nota do acorde.':'A <b>pentatônica do tom</b> ('+esc(pentaDoTom(a.K).join(' '))+') funciona quase sempre; para seguir a harmonia, use a escala de cada acorde da tabela e repouse nas notas do acorde, passando pelas outras.')+'</p>';
@@ -1818,6 +1857,7 @@ function refaz(){
 function papelResumo(a,id){
  const I=INST[id];
  if(a.donos.includes(id))return a.rev?'Melodia em revezamento':'Melodia';
+ if(a.dobras&&a.dobras.includes(id))return a.L>=3?'Dobra a melodia em algumas frases':'Dobra a melodia';
  if(id===a.mvoz)return 'Melodia (coro)';
  if(I.fam==='voz')return id==='bai'?'Baixo do coro':'Voz do coro';
  if(id==='tc1')return 'Acordes e baixo';
@@ -1836,6 +1876,9 @@ $('#uN').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!
 $('#presets').addEventListener('change',e=>{const i=+e.target.value;if(i<0)return;st.forma=PRESETS[i][1].slice();st.tom='auto';ui();refaz();});
 $('#nivel').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;st.L=+b.dataset.n;ui();refaz();});
 $('#tom').addEventListener('change',e=>{st.tom=e.target.value;refaz();});
+$('#perfil').addEventListener('click',e=>{const b=e.target.closest('[data-perfil]');if(!b)return;const p=b.dataset.perfil;
+ st.perfil=p; st.estilo={escolar:'pulso',orquestral:'pulso',popular:'auto',ritmico:'aditivo'}[p]; st.aditivo=st.estilo==='aditivo'; st.graus=p==='popular';
+ ui();refaz();});
 $('#graus').addEventListener('change',e=>{st.graus=e.target.checked;MOSTRA_GRAUS=st.graus;refaz();});
 $('#aditivo').addEventListener('click',e=>{const b=e.target.closest('[data-est]');if(!b)return;st.estilo=b.dataset.est;st.aditivo=st.estilo==='aditivo';refaz();});
 $('#mel').addEventListener('change',e=>{st.mel=e.target.value;refaz();});
@@ -2341,7 +2384,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
