@@ -512,6 +512,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <h3>Repertório</h3>
  <p>As canções vêm de <i>Música na escola primária</i> (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico; as melodias e as letras são tradicionais. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.</p>
  <h3>Como citar</h3>
+ <p>Os arranjos seguem princípios de orquestração de Rimsky-Korsakov: a melodia em relevo, com o acompanhamento abaixo dela e um grau de dinâmica mais piano; equilíbrio entre naipes (um trompete vale por dois ou mais sopros de madeira); a sensível sem dobrar; respiração dos sopros no fim das frases; e, com coro, acompanhamento leve, sem metais dobrando as vozes e com o contrabaixo em pizzicato. RIMSKY-KORSAKOV, Nikolai. <i>Principles of Orchestration</i>. Ed. Maximilian Steinberg. Trad. Edward Agate. Berlim: Édition Russe de Musique, 1922 (domínio público, IMSLP).</p>
  <p>SILVA, Reuel Gomes da. <i>Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais</i>. 2026. DOI: <a href="https://doi.org/10.5281/zenodo.25107685">10.5281/zenodo.25107685</a>. Disponível em: <a href="https://gomesreuel.github.io/coletivos/">gomesreuel.github.io/coletivos</a>.</p>
  <h3>Autoria e licença</h3>
  <p>Concepção e autoria: Reuel Gomes da Silva. Contato: reuel.aulas@gmail.com. Código sob licença MIT; textos e materiais didáticos sob CC BY-SA 4.0. Partituras renderizadas com abcjs (licença MIT).</p>
@@ -742,7 +743,7 @@ function harmoniza(K,L,mel,num,den){
  return segs;}
 
 /* escolhe a nota do acorde mais próxima, dentro da extensão (em som real); cordas soltas valem mais */
-function realiza(K,ch,quais,id,perto,L,evitar,teto){
+function realiza(K,ch,quais,id,perto,L,evitar,teto,proib){
  const [lo,hi]=rC(id,L), so=soltasC(id); let best=null;
  for(const t of quais){
   const l=mod(K.l+t,7);
@@ -752,6 +753,7 @@ function realiza(K,ch,quais,id,perto,L,evitar,teto){
    if(L<=2&&so.includes(n.midi))c-=L===1?4:1.5;
    if(evitar&&evitar.includes(mod(n.midi,12)))c+=7;
    if(teto!=null&&n.midi>=teto)c+=60;
+   if(proib&&proib.includes(mod(n.midi,12)))c+=25;
    if(!best||c<best.c)best={c,n};}}
  return {d:best.n.d,midi:best.n.midi};}
 /* acorde fechado (três notas) para a mão direita do teclado */
@@ -786,10 +788,14 @@ function aditivo(SL,P){
  if(SL===16)return [6,6,4];
  if(SL===12)return [6,6];                                     /* 3/4: dois tempos pontuados, a hemíola */
  return null;}
-let ADITIVO=false;
+let ADITIVO=false, COM_VOZ=false;
 function ritmo(papel,id,L,SL,P,final){
  const nb=SL/P, inteiro=Number.isInteger(nb);
  if(final||!inteiro)return [[0,SL,papel==='B'?'r':'x']];
+ /* com coro: nota longa no contrabaixo "pulsa" contra a voz, e metal sustentado cobre o canto;
+    o contrabaixo vai em pizzicato no tempo forte e os metais em notas curtas, fora do tempo forte */
+ if(COM_VOZ&&L>=2&&id==='cb'&&papel==='B'&&nb>=2)return [[0,P,'r'],[P,SL-P,'z']];
+ if(COM_VOZ&&L>=2&&INST[id].tim==='metal'&&papel!=='B'&&nb>=2){const o=[[0,P,'z']];for(let k=1;k<nb;k++)o.push([k*P,P,'x']);return o;}
  if(ADITIVO&&L>=2&&papel!=='B'){const ad=aditivo(SL,P); if(ad){let o=0;return ad.map((d,k)=>{const r=[o,d,papel==='H'&&L>=3&&k%2?'y':'x'];o+=d;return r;});}}
  const pul=(f)=>{const o=[];for(let k=0;k<nb;k++)o.push(f(k));return o.flat();};
  if(papel==='B'){
@@ -842,7 +848,10 @@ function arranja(song,op){
  const vozes=VOZES.filter(v=>pres.includes(v)), mvoz=vozes[0]||null;
  const melodicos=MELO.filter(i=>pres.includes(i));
  let donos;
- if(op.mel==='rev'){const r=ROTA.filter(i=>pres.includes(i)); donos=r.length?r:[];}
+ if(op.mel==='rev'){let r=ROTA.filter(i=>pres.includes(i));
+  /* trompete e trombone não dobram as vozes (cobrem o canto) */
+  if(VOZES.some(v=>pres.includes(v))){const sem=r.filter(i=>INST[i].tim!=='metal'); if(sem.length)r=sem;}
+  donos=r.length?r:[];}
  else if(op.mel==='coro'||!melodicos.length)donos=[];
  else donos=[melodicos.includes(op.mel)?op.mel:melodicos[0]];
  if(!donos.length&&!mvoz)avisos.push('Nenhum instrumento desta formação faz melodia: inclua uma voz ou um instrumento melódico.');
@@ -860,6 +869,7 @@ function arranja(song,op){
  const mel=song.ms.map(m=>({len:m.len,pickup:m.pickup,evs:m.evs.map(e=>e.rest?{...e}:{...e,d:e.d+dl,midi:e.midi+ds})}));
  const todas=mel.flatMap(m=>m.evs.filter(e=>!e.rest));
  const O={}; quemCanta.forEach(h=>O[h]=melhorOitava(todas,h,L).O);
+ COM_VOZ=!!mvoz;
  const segs=harmoniza(K,L,mel,song.num,song.den), P=pulsoDe(song.num,song.den);
  const dono=ph=>op.mel==='rev'&&donos.length?donos[ph%donos.length]:(donos[0]||null);
  const phEm=(mi,s)=>{for(let i=mi;i>=0;i--){const ev=mel[i].evs.filter(e=>i<mi||e.s<=s);if(ev.length)return ev[ev.length-1].ph;}return 0;};
@@ -897,7 +907,8 @@ function arranja(song,op){
      n=ajusta(n,...rC(v,L));}
     else if(L===1||!ch){n=ajusta({d:sm.d-7,midi:sm.midi-12},...rC(v,L));}
     else{const falta=grausAc(ch).filter(t=>!usados.some(u=>u===mod(altura(K,mod(K.l+t,7)+28,ch.up).midi,12)));
-     n=realiza(K,ch,falta.length?falta:grausAc(ch),v,ult[v]?ult[v].midi:(rC(v,L)[0]+rC(v,L)[1])/2,L,usados);}
+     const sv=ch.r===4?mod(tonPc(K)+11,12):null;
+     n=realiza(K,ch,falta.length?falta:grausAc(ch),v,ult[v]?ult[v].midi:(rC(v,L)[0]+rC(v,L)[1])/2,L,usados,null,sv!=null&&usados.includes(sv)?[sv]:null);}
     if(v!=='bai')primeira=false;
     if(!n){parts[v][mi].push({s:e.s,dur:e.dur,rest:1});ult[v]=null;return;}
     usados.push(mod(n.midi,12)); ult[v]=n;
@@ -908,6 +919,11 @@ function arranja(song,op){
  segs.forEach(g=>{
   if(g.pickup||!g.ch)return;
   const ph=phEm(g.mi,g.s), h=dono(ph), ref=refDe(ph), r=papeis(h), final=g===ultimo, ch=g.ch, tons=grausAc(ch); const usados=[];
+  /* a melodia em relevo: o acompanhamento fica abaixo dela sempre que a extensão deixa */
+  const melSeg=ref?parts[ref][g.mi].filter(e=>e.mel&&!e.rest&&e.s<g.s+g.len&&e.s+e.dur>g.s):[];
+  const tetoMel=melSeg.length?Math.min(...melSeg.map(e=>e.midi)):null;
+  /* a sensível (3ª da dominante) não se dobra: se a melodia ou outra parte já a tem, as outras evitam */
+  const sens=ch.r===4?mod(tonPc(K)+11,12):null; let proib=sens!=null&&melSeg.some(e=>mod(e.midi,12)===sens)?[sens]:[];
   const ordem=ACC.filter(i=>r[i]==='B').concat(ACC.filter(i=>r[i]==='H'),ACC.filter(i=>r[i]==='I'));
   ordem.forEach(id=>{
    const papel=r[id], [lo,hi]=rC(id,L);
@@ -916,6 +932,7 @@ function arranja(song,op){
      let n=altura(K,e.d-2,ch.up);
      if(!tons.includes(grau(K,n.d))&&e.dur>2){const s6=altura(K,e.d-5,ch.up); n=tons.includes(grau(K,s6.d))?s6:realiza(K,ch,tons,id,e.midi-4,L);}
      n=ajusta(n,lo,hi);
+     if(sens!=null&&mod(n.midi,12)===sens&&e.s<=g.s)proib=[sens];
      parts[id][g.mi].push({s:e.s,dur:e.dur,d:n.d,midi:n.midi});prev[id]=n.midi;});
     return;}
    const pat=ritmo(papel,id,L,g.len,P,final);
@@ -923,9 +940,12 @@ function arranja(song,op){
    pat.forEach(([o,du,w])=>{
     if(w==='z'){parts[id][g.mi].push({s:g.s+o,dur:du,rest:1});return;}
     let n;
+    /* instrumentos mais agudos que a melodia (flauta sobre o violino, por ex.) ficam por cima; e ninguém desce ao fundo da própria extensão */
+    const teto=papel!=='B'&&tetoMel!=null&&id!==ref&&centro(id)<=centro(ref)+2&&tetoMel>=lo+5?tetoMel:null;
     if(papel==='B'){const t={r:[ch.r],'5':[mod(ch.r+4,7)],'3':[mod(ch.r+2,7)]}[w]; n=realiza(K,ch,t,id,prev[id],L);}
-    else if(w==='y'){ty=ty||realiza(K,ch,tons,id,prev[id]+3,L,[mod(tx?tx.midi:0,12)]); n=ty;}
-    else{tx=tx||realiza(K,ch,papel==='I'&&ch.sev?tons.filter(t=>t!==ch.r):tons,id,prev[id],L,usados); n=tx;}
+    else if(w==='y'){ty=ty||realiza(K,ch,tons,id,prev[id]+3,L,[mod(tx?tx.midi:0,12)],teto,proib); n=ty;}
+    else{tx=tx||realiza(K,ch,papel==='I'&&ch.sev?tons.filter(t=>t!==ch.r):tons,id,prev[id],L,usados,teto,proib); n=tx;}
+    if(sens!=null&&mod(n.midi,12)===sens&&!proib.length)proib=[sens];
     parts[id][g.mi].push({s:g.s+o,dur:du,d:n.d,midi:n.midi}); prev[id]=n.midi;});
    if(tx)usados.push(mod(tx.midi,12));});
   /* teclado */
@@ -949,10 +969,43 @@ function arranja(song,op){
   percCompasso(L,m.len,P,mi===mel.length-1).forEach(([s,du,t])=>{const [a,b]=t.split('+');parts.pc[mi].push(b?{s,dur:du,pc:a,pcs:[b],d:0,midi:0}:{s,dur:du,pc:t,d:0,midi:0});});});
  /* limpa sobreposições: a melodia manda; o resto vira pausa */
  pres.forEach(id=>parts[id]=parts[id].map((evs,mi)=>limpa(evs,mel[mi].len)));
+ const orq=orquestra(parts,pres,mel,song,L,mvoz,donos);
  if(vozes.length&&!song.letra)avisos.push('A letra desta canção ainda não está alinhada nota a nota: o coro canta em "lu" ou com a letra, à sua maneira.');
  return finaliza({titulo:song.titulo,K,num:song.num,den:song.den,bpm:op.bpm,mlens:mel.map(m=>m.len),pickup:mel[0].pickup,
-  ids:pres,parts,chords:segs.filter(g=>g.nome).map(g=>({mi:g.mi,s:g.s,nome:g.nome,ch:g.ch})),L,
+  ids:pres,parts,chords:segs.filter(g=>g.nome).map(g=>({mi:g.mi,s:g.s,nome:g.nome,ch:g.ch})),L,orq,
   donos,rev:op.mel==='rev',letra:song.letra,papeis:papeis(dono(0)),mvoz,avisos});}
+/* ---- orquestração (a partir de N. Rimsky-Korsakov, Princípios de orquestração, 1913):
+   respiração dos sopros no fim das frases e dinâmicas que equilibram os naipes */
+const NIV=['pp','p','mp','mf','f'], DYNV={pp:.5,p:.65,mp:.8,mf:1,f:1.15};
+function orquestra(parts,pres,mel,song,L,mvoz,donos){
+ const n=mel.length, fimFrase=new Set();
+ const phs=mel.map(m=>m.evs.filter(e=>!e.rest).map(e=>e.ph));
+ const multi=(song.fases||1)>1;
+ for(let mi=0;mi<n-1;mi++){
+  if(multi){const a=phs[mi], b=phs[mi+1]; if(a.length&&b.length&&a[a.length-1]!==b[0])fimFrase.add(mi);}
+  else{const j=mel[0].pickup?mi:mi+1; if(j>0&&j%4===0)fimFrase.add(mi);}}
+ const respira=[];
+ pres.forEach(id=>{if(!['sopro','doce'].includes(INST[id].fam))return; let fez=false;
+  fimFrase.forEach(mi=>{const m=parts[id][mi], u=m[m.length-1];
+   if(u&&!u.rest&&!u.mel&&!u.lig&&u.dur>=4){u.dur-=2; m.push({s:u.s+u.dur,dur:2,rest:1}); fez=true;}});
+  if(fez)respira.push(id);});
+ /* equilíbrio: 1 trompete = 1 trombone = 2 trompas = 4 madeiras; com coro, o acompanhamento fica mais leve */
+ const comVoz=!!mvoz, base=comVoz?1:2, ref=donos[0]||mvoz, dyn={};
+ const nivel=(id,ehMel)=>{const I=INST[id];
+  if(I.fam==='voz')return 3;
+  if(ehMel)return comVoz?2:3;
+  let v=base;
+  if(I.tim==='metal')v--;
+  if(I.fam==='violao')v++;
+  if(ref&&INST[ref]&&INST[ref].r&&I.r&&id!==ref&&centro(id)>centro(ref)+5)v--;
+  return Math.max(0,Math.min(4,v));};
+ pres.forEach(id=>{let cur=null; const usados=[];
+  parts[id].forEach(m=>m.forEach(e=>{if(e.rest)return; const v=nivel(id,!!e.mel);
+   if(v!==cur){e.dyn=NIV[v];cur=v;if(!usados.includes(NIV[v]))usados.push(NIV[v]);}}));
+  dyn[id]=usados;});
+ let pizz=false;
+ if(comVoz&&L>=2&&pres.includes('cb')){const e=parts.cb.flat().find(x=>!x.rest&&!x.mel); if(e){e.txt='pizz.';pizz=true;}}
+ return {respira,dyn,pizz,comVoz};}
 function limpa(evs,len){
  const bloq=evs.filter(e=>e.mel&&!e.rest).map(e=>[e.s,e.s+e.dur]);
  let out=[];
@@ -1079,11 +1132,12 @@ function abcCompasso(evs,sig,P,acs,modo){
    if(out&&!junta)out+=' ';
    const ac=(k===0&&acs&&acs[s]!=null)?'"'+acs[s]+'"':'';
    const lig=(k<ps.length-1||(k===ps.length-1&&e.lig))?'-':'';
+   const dec=k===0&&!e.rest?(e.txt?'"^'+e.txt+'"':'')+(e.dyn?'!'+e.dyn+'!':''):'';
    if(e.rest)out+=ac+'z'+(d===1?'':d);
-   else if(modo==='gt')out+=ac+'B'+(d===1?'':d);
-   else if(e.pc)out+=ac+(e.pcs?'['+[e.pc,...e.pcs].map(p=>PERC_LETRA[p]).join('')+']':PERC_LETRA[e.pc])+(d===1?'':d);
-   else if(e.ac)out+=ac+'['+[e,...e.ac].map(n=>abcNota(n,d,est,sig,true)).join('')+']'+(d===1?'':d)+lig;
-   else out+=ac+abcNota(e,d,est,sig)+lig;
+   else if(modo==='gt')out+=ac+dec+'B'+(d===1?'':d);
+   else if(e.pc)out+=ac+dec+(e.pcs?'['+[e.pc,...e.pcs].map(p=>PERC_LETRA[p]).join('')+']':PERC_LETRA[e.pc])+(d===1?'':d);
+   else if(e.ac)out+=ac+dec+'['+[e,...e.ac].map(n=>abcNota(n,d,est,sig,true)).join('')+']'+(d===1?'':d)+lig;
+   else out+=ac+dec+abcNota(e,d,est,sig)+lig;
    if(!e.rest&&k===0&&!e.cont&&!e.pc&&modo!=='gt')w.push(e.syl?e.syl:'*');
    curta=d<4&&!e.rest; s+=d;});});
  return {txt:out,w};}
@@ -1138,6 +1192,8 @@ function geraXML(a,ids){
     acs.filter(c=>c.s>=e.s&&c.s<e.s+e.dur).forEach(c=>{const r=altura(a.K,a.K.l+c.ch.r+28,false),ra=accOf(r),kd=KIND[c.ch.q]||KIND[''];
      x+='<harmony><root><root-step>'+LET[lOf(r.d)]+'</root-step>'+(ra?'<root-alter>'+ra+'</root-alter>':'')+'</root><kind text="'+kd[1]+'">'+kd[0]+'</kind>'+(c.s>e.s?'<offset>'+(c.s-e.s)+'</offset>':'')+'</harmony>';});
     const ps=divide(e.dur);
+    if(!e.rest&&e.txt)x+='<direction placement="above"><direction-type><words>'+xe(e.txt)+'</words></direction-type>'+(e.txt==='pizz.'?'<sound pizzicato="yes"/>':'')+'</direction>';
+    if(!e.rest&&e.dyn)x+='<direction placement="below"><direction-type><dynamics><'+e.dyn+'/></dynamics></direction-type><sound dynamics="'+Math.round(DYNV[e.dyn]*90)+'"/></direction>';
     ps.forEach((d,pi)=>{const [tp,dot]=TIPO[d];
      const ligIn=pi>0||e.cont, ligOut=pi<ps.length-1||e.lig;
      const nota=(n,acorde,primeira)=>{let y='<note>'+(acorde?'<chord/>':'');
@@ -1160,12 +1216,13 @@ function geraXML(a,ids){
 
 /* eventos tocáveis (som real), com as ligaduras já somadas */
 function eventosDe(a,id){
- const out=[]; let t0=0, aberto=null; const s=INST[id].tr[1];
+ const out=[]; let t0=0, aberto=null, v=1; const s=INST[id].tr[1];
  a.parts[id].forEach((m,mi)=>{m.forEach(e=>{
   if(e.rest){aberto=null;return;}
-  if(e.pc){[e.pc,...(e.pcs||[])].forEach(p=>out.push({t:t0+e.s,dur:e.dur,pc:p,mi}));return;}
+  if(e.dyn)v=DYNV[e.dyn]||1;
+  if(e.pc){[e.pc,...(e.pcs||[])].forEach(p=>out.push({t:t0+e.s,dur:e.dur,pc:p,mi,v}));return;}
   if(e.cont&&aberto){aberto.dur+=e.dur;if(!e.lig)aberto=null;return;}
-  const ev={t:t0+e.s,dur:e.dur,midis:[e,...(e.ac||[])].map(n=>n.midi-s),mi,gt:e.gt};out.push(ev);aberto=e.lig?ev:null;}); t0+=a.mlens[mi];});
+  const ev={t:t0+e.s,dur:e.dur,midis:[e,...(e.ac||[])].map(n=>n.midi-s),mi,gt:e.gt,v};out.push(ev);aberto=e.lig?ev:null;}); t0+=a.mlens[mi];});
  return out;}
 function vlq(n){const b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b;}
 function trilha(evs){evs.sort((x,y)=>x[0]-y[0]||((x[1][0]&0xF0)===0x80?-1:1));
@@ -1177,7 +1234,7 @@ function geraMIDI(a,ids){
  ids.forEach((id,k)=>{const I=INST[id],ch=I.fam==='perc'?9:(k%15<9?k%15:k%15+1),nm=[...new TextEncoder().encode(I.nome)];
   const ev=[[0,[0xFF,0x03,nm.length,...nm]]]; if(I.fam!=='perc')ev.push([0,[0xC0|ch,I.prog]]);
   eventosDe(a,id).forEach(e=>{const ns=e.pc?[PERC_MIDI[e.pc]]:e.midis;
-   ns.forEach((p,j)=>{const st=e.t*T+(e.gt?j*8:0);ev.push([st,[0x90|ch,p,e.pc?96:80]],[e.t*T+e.dur*T-12,[0x80|ch,p,0]]);});});
+   ns.forEach((p,j)=>{const st=e.t*T+(e.gt?j*8:0);ev.push([st,[0x90|ch,p,Math.min(127,Math.round((e.pc?96:84)*(e.v||1)))]],[e.t*T+e.dur*T-12,[0x80|ch,p,0]]);});});
   tr.push(trilha(ev));});
  const h=[0x4D,0x54,0x68,0x64,0,0,0,6,0,1,0,tr.length,(480>>8)&255,480&255];
  return new Uint8Array(h.concat(...tr));}
@@ -1286,11 +1343,11 @@ function tocaPerc(tipo,t,vol){
  f.type=cfg[0];f.frequency.value=cfg[1];f.Q.value=cfg[2];
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(cfg[3]*vol,t+0.003);g.gain.exponentialRampToValueAtTime(0.0001,t+cfg[4]);
  rn.connect(f);f.connect(g);rn.start(t);rn.stop(t+0.13);vivos.push(rn);}
-function toca(id,midi,dur,t,vol){
- const c=audio(); if(!c)return; const I=INST[id];
- if(MOTOR==='smplr'&&SMP[I.sf]){try{SMP[I.sf].start({note:midi,velocity:72,duration:dur,time:t});return;}catch(e){}}
- if(MOTOR==='waf'&&WAF&&TONS[I.gm]){try{const en=WAF.queueWaveTable(c,saida,TONS[I.gm],t,midi,dur,0.4);if(en)vivos.push(en);return;}catch(e){}}
- tocaOsc(c,midi,dur,t,I,vol);}
+function toca(id,midi,dur,t,vol,v){
+ const c=audio(); if(!c)return; const I=INST[id]; v=v||1;
+ if(MOTOR==='smplr'&&SMP[I.sf]){try{SMP[I.sf].start({note:midi,velocity:Math.min(120,Math.round(78*v)),duration:dur,time:t});return;}catch(e){}}
+ if(MOTOR==='waf'&&WAF&&TONS[I.gm]){try{const en=WAF.queueWaveTable(c,saida,TONS[I.gm],t,midi,dur,0.4*v);if(en)vivos.push(en);return;}catch(e){}}
+ tocaOsc(c,midi,dur,t,I,(vol||0.4)*v);}
 function clique(t,forte){const c=audio();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=forte?1760:1320;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(forte?0.12:0.07,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.04);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.05);vivos.push(o);}
 /* agendador no relógio do áudio */
@@ -1300,7 +1357,7 @@ function agenda(evs,fim){
  evs.sort((x,y)=>x.t-y.t); const t0=c.currentTime+0.15; let iA=0,iV=0; const tf=Math.max(...evs.map(e=>e.t+(e.dur||0)));
  const volta=()=>{const ag=c.currentTime;
   while(iA<evs.length&&t0+evs[iA].t<ag+0.35){const e=evs[iA];
-   if(e.pc)tocaPerc(e.pc,t0+e.t,e.vol); else if(e.id)toca(e.id,e.midi,e.dur,t0+e.t,e.vol);
+   if(e.pc)tocaPerc(e.pc,t0+e.t,e.vol); else if(e.id)toca(e.id,e.midi,e.dur,t0+e.t,e.vol,e.v);
    if(e.clk!=null)clique(t0+e.t,e.clk);iA++;}
   while(iV<evs.length&&t0+evs[iV].t<=ag+0.02){if(evs[iV].vis)evs[iV].vis();iV++;}
   if(ag<t0+tf+0.2)SCH=requestAnimationFrame(volta);else{SCH=null;const f=aoParar;aoParar=null;if(f)f();}};
@@ -1355,8 +1412,8 @@ function Palco(o){
   if(quem&&quem!=='todos'){const [m,id]=quem.split(':'); const grupo=vistaIds(a,id); alvo=m==='so'?grupo:a.ids.filter(i=>!grupo.includes(i));}
   const vol=0.55/Math.sqrt(Math.max(1,alvo.length));
   alvo.forEach(id=>eventosDe(a,id).forEach(e=>{
-   if(e.pc){evs.push({t:e.t*sec,pc:e.pc,vol:vol*1.5});return;}
-   e.midis.forEach((m,j)=>evs.push({t:e.t*sec+(e.gt?j*0.012:0),dur:Math.max(0.12,e.dur*sec*0.96),midi:m,id,vol:e.midis.length>1?vol*0.7:vol}));}));
+   if(e.pc){evs.push({t:e.t*sec,pc:e.pc,vol:vol*1.5*(e.v||1)});return;}
+   e.midis.forEach((m,j)=>evs.push({t:e.t*sec+(e.gt?j*0.012:0),dur:Math.max(0.12,e.dur*sec*0.96),midi:m,id,vol:(e.midis.length>1?vol*0.7:vol),v:e.v||1}));}));
   if(quem&&quem.startsWith('sem:'))for(let t=0,mi=0;mi<a.mlens.length;mi++){for(let b=0;b<a.mlens[mi];b+=a.P)evs.push({t:(t+b)*sec,clk:b===0});t+=a.mlens[mi];}
   let t=0; a.mlens.forEach((len,mi)=>{evs.push({t:t*sec,vis:()=>marcaCompasso(papel,mi)});t+=len;});
   carregaSons(alvo);
@@ -1527,6 +1584,9 @@ function refaz(){
    if(I.soltas)linhas.push(f.soltas?'<b>Só cordas soltas.</b>':f.nSoltas+' de '+f.total+' notas em corda solta.');}
   if(kp&&kp.f!==a.K.f&&I.fam!=='perc')linhas.push('Parte transposta: escrita em <b>'+esc(nomeKey(kp))+'</b>.');
   if(I.fam==='voz'&&a.letra)linhas.push('Canta com a letra.');
+  const dy=a.orq&&a.orq.dyn[id]; if(dy&&dy.length)linhas.push('Dinâmica: <b>'+dy.join('</b> e <b>')+'</b>'+(dy.length>1?' (mais forte quando tem a melodia)':'')+'.');
+  if(a.orq&&a.orq.respira.includes(id))linhas.push('Respiração já escrita no fim das frases.');
+  if(id==='cb'&&a.orq&&a.orq.pizz)linhas.push('Pizzicato no tempo forte, para não pesar sobre o coro.');
   return '<div class="pt" style="--cor:'+I.cor+'"><h3>'+nomeVista(id)+'</h3><span class="tag">'+esc(pap)+'</span>'+linhas.map(l=>'<p>'+l+'</p>').join('')+'</div>';}).join('');
  /* violão e percussão */
  const temGt=a.ids.includes('gt'); $('#blocoViolao').hidden=!temGt;
@@ -1547,6 +1607,8 @@ function refaz(){
  if(temPc)dicas.push('Percussão corporal: comece pelo pé, some a palma e só depois os outros sons.');
  dicas.push('Use "Todos menos …" para cada naipe tocar a sua parte com o resto do grupo soando.');
  if(a.rev)dicas.push('No revezamento, quem passa a melodia termina a frase olhando para quem a recebe.');
+ if(a.orq){dicas.push('Equilíbrio: as dinâmicas da partitura deixam a melodia um grau acima do acompanhamento. Trompete e trombone soam por dois ou mais sopros de madeira, por isso acompanham mais piano.');
+  if(a.orq.comVoz&&a.ids.some(i=>INST[i].fam!=='voz'&&INST[i].fam!=='perc'))dicas.push('Com o coro, o acompanhamento é leve: notas longas e graves cobrem as vozes mais do que notas curtas. Se alguém não ouvir o canto, toque mais piano.');}
  dicas.push('Comece em andamento lento ('+Math.max(40,a.bpm-16)+') e suba aos poucos.');
  $('#ensaio').innerHTML=dicas.map(d=>'<li>'+esc(d)+'</li>').join('');
  $('#btPrint').hidden=!!window.claude;
