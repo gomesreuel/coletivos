@@ -173,6 +173,9 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
  <aside class="lado">
   <div class="painel lado">
    <label class="campo"><span>Canção</span><select id="cancao"></select></label>
+   <button class="btn sec" id="impBtn" type="button" style="width:100%;justify-content:center;margin-top:8px">Abrir partitura (MusicXML)</button>
+   <input type="file" id="impArq" accept=".musicxml,.mxl,.xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden>
+   <div id="impInfo" class="dica" hidden style="margin-top:8px"></div>
    <details class="ajustes" id="ajustes" open><summary><span id="ajResumo">Formação, nível e tonalidade</span><b>Alterar</b></summary><div class="lado" style="gap:14px;padding-top:12px">
    <div class="campo"><span>Formação do grupo</span>
     <div class="chips" id="modo" role="group" aria-label="Tipo de grupo">
@@ -214,7 +217,8 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
     </div>
     <label class="campo"><span>Notas</span><textarea id="edN" spellcheck="false">D4:4 E4:4 F#4:4 G4:4 | A4:2 A4:2 / B4:4 B4:4 A4:2 | G4:4 G4:4 F#4:2 | E4:4 E4:4 D4:2</textarea></label>
     <label class="campo"><span>Letra (opcional)</span><input type="text" id="edL" placeholder="sí-la-bas se-pa-ra-das por hí-fen"></label>
-    <p class="dica">Nota e oitava, dois-pontos, figura: 4 semínima, 8 colcheia, 2 mínima, 1 semibreve, 16 semicolcheia; ponto depois da figura para pontuar. <b>r</b> é pausa, <b>|</b> barra de compasso, <b>/</b> fim de frase. Ex.: <code>F#4:8.</code> A letra só aparece se tiver uma sílaba por nota: use <b>_</b> para segurar a sílaba anterior em mais uma nota e <b>~</b> para cantar duas vogais numa nota (ex.: <code>de~a-mor</code>).</p>
+    <p class="dica">Também dá para trazer uma partitura pronta: exporte do MuseScore, Finale, Sibelius ou Noteflight em <b>MusicXML</b> (.musicxml ou .mxl) e use o botão <b>Abrir partitura</b>, logo abaixo da canção. A melodia, o tom, o compasso e a letra vêm para cá e podem ser corrigidos.</p>
+    <p class="dica">Nota e oitava, dois-pontos, figura: 4 semínima, 8 colcheia, 2 mínima, 1 semibreve, 16 semicolcheia; ponto depois da figura para pontuar; hífen no fim liga à nota seguinte (<code>C5:2-</code>). <b>r</b> é pausa, <b>|</b> barra de compasso, <b>/</b> fim de frase. Ex.: <code>F#4:8.</code> A letra só aparece se tiver uma sílaba por nota: use <b>_</b> para segurar a sílaba anterior em mais uma nota e <b>~</b> para cantar duas vogais numa nota (ex.: <code>de~a-mor</code>).</p>
     <p class="dica" id="edErro" style="color:var(--uru)" hidden></p>
     <button class="btn" id="edUsar" type="button">Arranjar esta melodia</button>
    </div>
@@ -626,6 +630,9 @@ const INST_JOGO={violino:'vl1',viola:'va',violoncelo:'vc',contrabaixo:'cb'};
 
 /* ---- leitura da melodia ---- */
 function parseNota(tok){
+ let tie=false; if(/-$/.test(tok)){tie=true;tok=tok.slice(0,-1);}
+ const e=parseNota0(tok); if(tie&&!e.rest)e.tie=1; return e;}
+function parseNota0(tok){
  const i=tok.lastIndexOf(':'); if(i<0)throw new Error('Falta a figura em "'+tok+'"');
  const p=tok.slice(0,i), dd=tok.slice(i+1), dot=dd.endsWith('.'), code=parseInt(dd,10);
  if(![1,2,4,8,16].includes(code))throw new Error('Figura não reconhecida em "'+tok+'"');
@@ -645,7 +652,10 @@ function parseCancao(src){
  if(!grupos.length)throw new Error('A melodia está vazia.');
  /* a anacruse é o primeiro grupo, se for curto; dali em diante as barras
     seguem o compasso (a fonte às vezes marca só a frase, sem a barra) */
- const lin=grupos.flat(); let t=0; lin.forEach(e=>{e.at=t;t+=e.dur;});
+ const lin=[]; grupos.flat().forEach(e=>{const p=lin[lin.length-1];
+  if(p&&p.tie&&!p.rest&&!e.rest&&p.midi===e.midi){p.dur+=e.dur;p.tie=e.tie;}else lin.push({...e});});
+ lin.forEach(e=>delete e.tie);
+ let t=0; lin.forEach(e=>{e.at=t;t+=e.dur;});
  const g0=grupos[0].reduce((a,e)=>a+e.dur,0), ana=g0<ML?g0:0;
  const cortes=[]; if(ana)cortes.push(ana); for(let c=ana+ML;c<t;c+=ML)cortes.push(c); cortes.push(t);
  const ms=[]; let ini=0;
@@ -1576,6 +1586,160 @@ $('#edUsar').addEventListener('click',()=>{
  try{parseCancao(src);}catch(e){$('#edErro').hidden=false;$('#edErro').textContent=e.message;return;}
  $('#edErro').hidden=true; custom=src; guarda.set('custom',custom); st.cancao='custom'; st.tom='auto'; opcoesCancao(); refaz();
  $('#papel').scrollIntoView({behavior:'smooth',block:'start'});});
+
+
+/* ============================================================
+   Abrir partitura (MusicXML / MXL)
+   ============================================================ */
+const IMP_MA={'-7':'Dó♭ maior','-6':'Sol♭ maior',...NOME_F_MA}, IMP_ME={'-7':'Lá♭ menor','-6':'Mi♭ menor',...NOME_F_ME};
+async function lerArquivoPartitura(file){
+ const buf=new Uint8Array(await file.arrayBuffer());
+ if(buf[0]===0x50&&buf[1]===0x4B)return lerMXL(buf);
+ return new TextDecoder('utf-8').decode(buf);}
+async function lerMXL(b){
+ const dv=new DataView(b.buffer,b.byteOffset,b.byteLength); let eo=-1;
+ for(let i=b.length-22;i>=Math.max(0,b.length-66000);i--)if(dv.getUint32(i,true)===0x06054b50){eo=i;break;}
+ if(eo<0)throw new Error('O arquivo .mxl parece corrompido.');
+ const n=dv.getUint16(eo+10,true); let p=dv.getUint32(eo+16,true); const ents={};
+ for(let k=0;k<n;k++){const met=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const nome=new TextDecoder().decode(b.subarray(p+46,p+46+nl)); ents[nome]={met,cs,lo}; p+=46+nl+xl+cl;}
+ const abre=async nome=>{const e=ents[nome]; if(!e)return null; const ln=dv.getUint16(e.lo+26,true),lx=dv.getUint16(e.lo+28,true);
+  const dados=b.subarray(e.lo+30+ln+lx,e.lo+30+ln+lx+e.cs);
+  if(e.met===0)return new TextDecoder().decode(dados);
+  if(e.met!==8||typeof DecompressionStream==='undefined')throw new Error('Este navegador não consegue abrir .mxl. Exporte como .musicxml (não compactado).');
+  return await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();};
+ let raiz=null; const cont=await abre('META-INF/container.xml');
+ if(cont){const m=/full-path="([^"]+)"/.exec(cont); if(m)raiz=m[1];}
+ if(!raiz)raiz=Object.keys(ents).find(k=>/\.(xml|musicxml)$/i.test(k)&&!/^META-INF/i.test(k));
+ const txt=raiz&&await abre(raiz); if(!txt)throw new Error('Não achei a partitura dentro do .mxl.');
+ return txt;}
+function abrePartitura(texto,nomeArq){
+ const doc=new DOMParser().parseFromString(texto,'application/xml');
+ if(doc.querySelector('parsererror'))throw new Error('O arquivo não é um MusicXML válido.');
+ if(doc.querySelector('score-timewise'))throw new Error('Esta partitura está no formato "timewise". Exporte de novo como MusicXML comum (partwise).');
+ if(!doc.querySelector('score-partwise'))throw new Error('Não encontrei uma partitura MusicXML neste arquivo.');
+ const tx=q=>{const e=doc.querySelector(q);return e?e.textContent.trim():'';};
+ let titulo=tx('work > work-title')||tx('movement-title');
+ if(!titulo){const c=[...doc.querySelectorAll('credit')].find(c=>{const t=c.querySelector('credit-type');return t&&t.textContent.trim()==='title';});if(c)titulo=c.querySelector('credit-words').textContent.trim();}
+ if(!titulo)titulo=String(nomeArq||'Partitura').replace(/\.(musicxml|mxl|xml)$/i,'').replace(/[_]+/g,' ');
+ const partes=[...doc.querySelectorAll('part-list > score-part')].map(sp=>{const id=sp.getAttribute('id');
+  const pt=doc.querySelector('part[id="'+CSS.escape(id)+'"]');
+  const notas=pt?[...pt.querySelectorAll('note')].filter(n=>n.querySelector('pitch')).length:0;
+  return {id,nome:(sp.querySelector('part-name')||{}).textContent||id,letra:!!(pt&&pt.querySelector('lyric text')),notas};}).filter(p=>p.notas>0);
+ if(!partes.length)throw new Error('A partitura não tem notas com altura definida.');
+ return {doc,titulo,partes};}
+function extraiParte(doc,pid,titulo){
+ const part=doc.querySelector('part[id="'+CSS.escape(pid)+'"]'); const avisos=new Set();
+ let div=1,fifths=null,mode='',num=null,den=null,trD=0,trC=0,voz=null,aprox=false;
+ const evs=[]; let t16=0, primeiro=true, mudouC=false, mudouK=false, acordes=false, vozes=false;
+ for(const m of part.querySelectorAll(':scope > measure')){
+  let pos=0,maxPos=0; const nesta=[];
+  let ultimoTie=null;
+  for(const el of m.children){
+   const nm=el.tagName;
+   if(nm==='attributes'){
+    const d=el.querySelector('divisions'); if(d)div=+d.textContent||div;
+    const k=el.querySelector('key fifths'); if(k){const f=+k.textContent; if(fifths===null){fifths=f;const mo=el.querySelector('key mode');mode=mo?mo.textContent.trim():'';}else if(f!==fifths)mudouK=true;}
+    const ti=el.querySelector('time'); if(ti){const b=ti.querySelector('beats'),bt=ti.querySelector('beat-type');
+     if(b&&bt){const nb=String(b.textContent).trim(), nd=+bt.textContent;
+      if(!/^\d+$/.test(nb))avisos.add('O compasso '+nb+'/'+nd+' foi lido como a soma dos tempos.');
+      const nn=nb.split('+').reduce((a,x)=>a+(+x||0),0);
+      if(num===null){num=nn;den=nd;}else if(nn!==num||nd!==den)mudouC=true;}}
+    const tr=el.querySelector('transpose'); if(tr){trD=+((tr.querySelector('diatonic')||{}).textContent||0)+7*+((tr.querySelector('octave-change')||{}).textContent||0);
+     trC=+((tr.querySelector('chromatic')||{}).textContent||0)+12*+((tr.querySelector('octave-change')||{}).textContent||0);}
+   }else if(nm==='backup'){pos-=+(el.querySelector('duration')||{}).textContent||0;}
+   else if(nm==='forward'){pos+=+(el.querySelector('duration')||{}).textContent||0;maxPos=Math.max(maxPos,pos);}
+   else if(nm==='note'){
+    if(el.querySelector('grace')||el.querySelector('cue'))continue;
+    const dur=+((el.querySelector(':scope > duration')||{}).textContent||0);
+    const v=(el.querySelector(':scope > voice')||{}).textContent||'1';
+    const acorde=!!el.querySelector(':scope > chord');
+    if(acorde){if(v===voz)acordes=true;continue;}
+    const on=pos; pos+=dur; maxPos=Math.max(maxPos,pos);
+    if(voz===null)voz=v; if(v!==voz){vozes=true;continue;}
+    const e={on,dur};
+    if(el.querySelector(':scope > rest')||!el.querySelector(':scope > pitch'))e.rest=1;
+    else{const p=el.querySelector('pitch'), st=LET.indexOf(p.querySelector('step').textContent.trim()), al=+((p.querySelector('alter')||{}).textContent||0), oc=+p.querySelector('octave').textContent;
+     const midi=natMidi(st,oc)+Math.round(al)+trC, d=st+7*oc+trD, l=((d%7)+7)%7, o=Math.floor(d/7), a=midi-natMidi(l,o);
+     if(Math.abs(a)>2)throw new Error('Não consegui ler uma nota no compasso '+m.getAttribute('number')+'.');
+     e.l=l;e.o=o;e.a=a;e.midi=midi;
+     const ties=[...el.querySelectorAll(':scope > tie')].map(x=>x.getAttribute('type'));
+     e.tieIni=ties.includes('start'); e.tieFim=ties.includes('stop');
+     const ly=el.querySelector(':scope > lyric[number="1"]')||el.querySelector(':scope > lyric');
+     if(ly){const txts=[...ly.querySelectorAll('text')].map(x=>x.textContent.replace(/[-_*|/%\\~]/g,'').trim()).filter(Boolean);
+      if(txts.length){e.syl={t:txts.join('~').replace(/\s+/g,'~'),tipo:((ly.querySelector('syllabic')||{}).textContent||'single').trim()};}}}
+    nesta.push(e);}}
+  const len16=x=>x*4/div;
+  let ml=maxPos; const cheio=num?num*16/den/ (4/div):0;
+  if(!primeiro||!(m.getAttribute('implicit')==='yes'||ml<cheio))ml=Math.max(ml,cheio);
+  if(primeiro&&ml<cheio)ml=maxPos;
+  // linha do tempo da voz escolhida, com pausas onde faltar
+  nesta.sort((a,b)=>a.on-b.on); let cur=0; const lista=[];
+  nesta.forEach(e=>{if(e.on>cur)lista.push({on:cur,dur:e.on-cur,rest:1}); if(e.on<cur)return; lista.push(e); cur=e.on+e.dur;});
+  if(cur<ml)lista.push({on:cur,dur:ml-cur,rest:1});
+  const ini16=t16, fim16=Math.round(t16+len16(ml));
+  lista.forEach(e=>{const a=Math.round(t16+len16(e.on)), b=Math.round(t16+len16(e.on+e.dur));
+   if(Math.abs(t16+len16(e.on)-a)>1e-6||Math.abs(t16+len16(e.on+e.dur)-b)>1e-6)aprox=true;
+   if(b>a)evs.push({...e,s16:a,d16:b-a,mi:evs.length?null:0,bar:false});});
+  evs.push({barra:true,at:fim16}); t16=fim16; primeiro=false;}
+ if(fifths===null)fifths=0;
+ if(trC){let df=((trC*7)%12+12)%12; if(df>6)df-=12; fifths+=df; if(fifths>7)fifths-=12; if(fifths<-7)fifths+=12;}
+ if(num===null){num=4;den=4;avisos.add('A partitura não indicava o compasso; usei 4/4.');}
+ if(mudouC)avisos.add('O compasso muda ao longo da música; usei '+num+'/'+den+' do começo, então a barra de compasso pode ficar diferente.');
+ if(mudouK)avisos.add('A armadura muda ao longo da música; usei a do começo.');
+ if(acordes)avisos.add('Em acordes, fiquei só com a nota principal de cada um.');
+ if(vozes)avisos.add('A parte tinha mais de uma voz; usei só a primeira.');
+ if(aprox)avisos.add('Tercinas ou figuras muito curtas foram aproximadas para a semicolcheia mais próxima.');
+ // tom: modo indicado ou, se faltar, decidido pela nota final
+ const notas=evs.filter(e=>!e.barra&&!e.rest);
+ if(!notas.length)throw new Error('Esta parte não tem notas.');
+ let menor=/minor/i.test(mode);
+ if(!mode){const ult=notas[notas.length-1], tonMa=((fifths*7)%12+12)%12, tonMe=(tonMa+9)%12; if(ult.midi%12===tonMe&&ult.midi%12!==tonMa)menor=true;}
+ const tom=(menor?IMP_ME:IMP_MA)[fifths]||'Dó maior';
+ // escreve na notação do app
+ const FIG=[[24,'1.'],[16,'1'],[12,'2.'],[8,'2'],[6,'4.'],[4,'4'],[3,'8.'],[2,'8'],[1,'16']];
+ const parte=d=>{const r=[];let x=d;for(const [v,c] of FIG)while(x>=v){r.push(c);x-=v;}return r;};
+ const nomeN=e=>LET[e.l]+(e.a>0?'#'.repeat(e.a):e.a<0?'b'.repeat(-e.a):'')+e.o;
+ const toks=[], sil=[]; let comp=0, temLetra=notas.some(e=>e.syl), ant=null, abertoPal=false;
+ const ML=num*16/den;
+ evs.forEach((e,i)=>{
+  if(e.barra){if(i<evs.length-1){comp++; toks.push(comp>0&&comp%4===0&&i>0?'| /':'|');}return;}
+  const fs=parte(e.d16);
+  if(e.rest){fs.forEach(c=>toks.push('r:'+c));ant=null;return;}
+  const n=nomeN(e), cont=ant&&ant.tieIni&&ant.midi===e.midi;
+  fs.forEach((c,k)=>toks.push(n+':'+c+(k<fs.length-1||e.tieIni?'-':'')));
+  if(!cont&&temLetra){
+   if(e.syl){const tp=e.syl.tipo, t=e.syl.t; const ini=tp==='single'||tp==='begin', fim=tp==='single'||tp==='end';
+    sil.push((ini?'':'-')+t+(fim?'':'-'));}
+   else sil.push('_');}
+  ant=e;});
+ // o primeiro "|" com primeiro compasso cheio vira barra comum; frases a cada 4 compassos
+ const n=toks.join(' ').replace(/(\| \/ )+$/,'').replace(/\s*\|\s*$/,'').trim();
+ const l=temLetra?sil.join(' '):'';
+ return {src:{id:'custom',t:titulo,tom,c:num+'/'+den,n,l,g:'Partitura importada (MusicXML)'},avisos:[...avisos]};}
+let imp=null;
+function usaImportada(pid){
+ const {src,avisos}=extraiParte(imp.doc,pid,imp.titulo);
+ const song=parseCancao(src);
+ if(src.l&&!song.letra)avisos.push('A letra não bateu nota a nota com a melodia; ela ficou no editor para você ajustar.');
+ custom=src; guarda.set('custom',custom); st.cancao='custom'; st.tom='auto'; opcoesCancao();
+ if(![...$('#edTom').options].some(o=>o.value===src.tom))$('#edTom').insertAdjacentHTML('beforeend','<option>'+src.tom+'</option>');
+ if(![...$('#edC').options].some(o=>o.value===src.c))$('#edC').insertAdjacentHTML('beforeend','<option>'+src.c+'</option>');
+ $('#edT').value=src.t;$('#edTom').value=src.tom;$('#edC').value=src.c;$('#edN').value=src.n;$('#edL').value=src.l||'';
+ const p=imp.partes.find(x=>x.id===pid);
+ $('#impInfo').hidden=false;
+ $('#impInfo').innerHTML='<b>'+esc(src.t)+'</b> · '+esc(src.tom)+' · '+src.c+' · '+song.ms.length+' compassos'+(song.letra?' · com letra':'')+
+  (imp.partes.length>1?'<label class="campo" style="margin-top:8px"><span>Parte que tem a melodia</span><select id="impParte">'+imp.partes.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===pid?' selected':'')+'>'+esc(x.nome)+(x.letra?' (com letra)':'')+'</option>').join('')+'</select></label>':' · parte: '+esc(p.nome))+
+  (avisos.length?'<ul style="margin:6px 0 0;padding-left:18px">'+avisos.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>':'')+
+  '<div style="margin-top:6px">Para corrigir alguma nota, abra <b>Escrever a minha melodia</b>.</div>';
+ const sel=$('#impParte'); if(sel)sel.addEventListener('change',e=>{try{usaImportada(e.target.value);}catch(err){$('#impInfo').insertAdjacentHTML('beforeend','<div style="color:var(--uru)">'+esc(err.message)+'</div>');}});
+ refaz();}
+$('#impBtn').addEventListener('click',()=>$('#impArq').click());
+$('#impArq').addEventListener('change',async e=>{const f=e.target.files[0]; e.target.value=''; if(!f)return;
+ try{const txt=await lerArquivoPartitura(f); imp=abrePartitura(txt,f.name);
+  const pid=(imp.partes.find(p=>p.letra)||imp.partes[0]).id; usaImportada(pid);
+  }
+ catch(err){$('#impInfo').hidden=false;$('#impInfo').innerHTML='<span style="color:var(--uru)">'+esc(err.message||'Não consegui abrir este arquivo.')+'</span>';}});
 
 /* ============================================================
    Aba Aquecimento
