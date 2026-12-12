@@ -199,10 +199,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
    <label class="campo"><span>Tonalidade (som real)</span><select id="tom"></select></label>
    <label class="campo"><span>Quem faz a melodia</span><select id="mel"></select></label>
    <div class="campo"><span>Ritmo do acompanhamento</span>
-    <div class="chips" id="aditivo" role="group" aria-label="Ritmo do acompanhamento">
-     <button type="button" class="chip" data-ad="0">No pulso</button>
-     <button type="button" class="chip" data-ad="1">Aditivo 3+3+2</button>
-    </div>
+    <div class="chips" id="aditivo" role="group" aria-label="Ritmo do acompanhamento"></div>
     <p class="dica" id="aditivoDica"></p>
    </div>
    <label class="campo"><span>Andamento: <b id="bpmV">84</b> por minuto</span><input type="range" id="bpm" min="40" max="132" step="2" value="84"></label>
@@ -802,13 +799,43 @@ function aditivo(SL,P){
  if(SL===16)return [6,6,4];
  if(SL===12)return [6,6];                                     /* 3/4: dois tempos pontuados, a hemíola */
  return null;}
-let ADITIVO=false, COM_VOZ=false;
+let ADITIVO=false, COM_VOZ=false, ESTILO='pulso';
+/* estilos brasileiros: padrões por célula (2/4 = 8 semicolcheias; 3/4 = 12), para o baixo (B),
+   as vozes internas (I), o violão (gt) e a percussão corporal (pc), nos níveis 1, 2 e 3 */
+const ESTILOS={
+ pulso:{n:'No pulso',d:'Acompanhamento marcando o pulso do compasso.'},
+ aditivo:{n:'Aditivo 3+3+2',d:'O baixo marca o pulso; as vozes internas, o violão e as palmas agrupam em 3+3+2 (em 3/4 e 6/8, a hemíola). Os pés da percussão seguem o pulso: duas linhas ao mesmo tempo, como propõe Gramani.'},
+ baiao:{n:'Baião',SL:8,d:'Baixo da zabumba (pum… pum, na semicolcheia antes do 2º tempo), acordes em 3+3+2 como a sanfona e o violão, e na percussão o pé de zabumba, a palma e o estalo do triângulo.',
+  B:[[[0,3,'r'],[3,5,'r']],[[0,3,'r'],[3,5,'5']],[[0,3,'r'],[3,3,'5'],[6,2,'r']]],
+  I:[[[0,8,'x']],[[0,3,'x'],[3,3,'x'],[6,2,'x']],[[0,3,'x'],[3,3,'y'],[6,2,'x']]],
+  gt:[[4,4],[3,3,2],[3,3,2]],
+  pc:[[[0,4,'pe'],[4,4,'palma']],[[0,3,'pe'],[3,1,'pe'],[4,2,'palma'],[6,2,'estalo']],[[0,2,'pe'],[2,1,'estalo'],[3,1,'pe'],[4,2,'palma'],[6,1,'coxa'],[7,1,'estalo']]]},
+ xote:{n:'Xote',SL:8,d:'Mais lento que o baião: baixo "tum, tu-tum" e acordes no contratempo, o "chiado" do xote; na percussão, pé, palma e estalo.',
+  B:[[[0,4,'r'],[4,4,'5']],[[0,3,'r'],[3,1,'r'],[4,4,'5']],[[0,3,'r'],[3,1,'r'],[4,3,'5'],[7,1,'5']]],
+  I:[[[0,4,'z'],[4,4,'x']],[[0,2,'z'],[2,2,'x'],[4,2,'z'],[6,2,'x']],[[0,2,'z'],[2,2,'x'],[4,2,'z'],[6,2,'y']]],
+  gt:[[4,4],[3,1,4],[3,1,2,2]],
+  pc:[[[0,4,'pe'],[4,4,'palma']],[[0,2,'pe'],[2,1,'estalo'],[3,1,'pe'],[4,2,'palma'],[6,2,'estalo']],[[0,2,'pe'],[2,1,'estalo'],[3,1,'pe'],[4,2,'palma'],[6,1,'estalo'],[7,1,'coxa']]]},
+ marcha:{n:'Marchinha',SL:8,d:'Marcha de carnaval: baixo "pum-pá" (tônica e quinta), acordes no contratempo e, na percussão, o bumbo nos tempos e a palma no contratempo.',
+  B:[[[0,8,'r']],[[0,4,'r'],[4,4,'5']],[[0,4,'r'],[4,2,'5'],[6,2,'3']]],
+  I:[[[0,4,'z'],[4,4,'x']],[[0,2,'z'],[2,2,'x'],[4,2,'z'],[6,2,'x']],[[0,2,'z'],[2,2,'x'],[4,2,'z'],[6,2,'y']]],
+  gt:[[4,4],[2,2,2,2],[2,2,2,1,1]],
+  pc:[[[0,4,'pe'],[4,4,'palma']],[[0,2,'pe'],[2,2,'palma'],[4,2,'pe'],[6,2,'palma']],[[0,2,'pe'],[2,2,'palma'],[4,2,'pe'],[6,1,'palma'],[7,1,'estalo']]]},
+ valsa:{n:'Valsa',SL:12,d:'Valsa de seresta: baixo no primeiro tempo e acordes no segundo e no terceiro ("pum-pá-pá").',
+  B:[[[0,12,'r']],[[0,4,'r'],[4,8,'z']],[[0,4,'r'],[4,8,'z']]],
+  I:[[[0,4,'z'],[4,8,'x']],[[0,4,'z'],[4,4,'x'],[8,4,'x']],[[0,4,'z'],[4,4,'x'],[8,4,'y']]],
+  gt:[[4,4,4],[4,4,4],[4,4,2,2]],
+  pc:[[[0,4,'pe'],[4,4,'palma'],[8,4,'palma']],[[0,4,'pe'],[4,4,'palma'],[8,4,'estalo']],[[0,4,'pe'],[4,2,'palma'],[6,2,'coxa'],[8,4,'palma']]]}};
+const ORDEM_EST=['pulso','aditivo','baiao','xote','marcha','valsa'];
+/* em que compassos cada estilo cabe */
+const estiloCabe=(e,num,den)=>{const E=ESTILOS[e]; if(!E||!E.SL)return true; return E.SL===8?den===4&&(num===2||num===4):num===3&&den===4;};
+const padrao=(papel,L,SL)=>{const E=ESTILOS[ESTILO]; if(!E||!E.SL||SL!==E.SL)return null; return (papel==='B'?E.B:E.I)[L-1].map(x=>x.slice());};
 function ritmo(papel,id,L,SL,P,final){
  const nb=SL/P, inteiro=Number.isInteger(nb);
  if(final||!inteiro)return [[0,SL,papel==='B'?'r':'x']];
  /* com coro: nota longa no contrabaixo "pulsa" contra a voz, e metal sustentado cobre o canto;
     o contrabaixo vai em pizzicato no tempo forte e os metais em notas curtas, fora do tempo forte */
  if(COM_VOZ&&L>=2&&id==='cb'&&papel==='B'&&nb>=2)return [[0,P,'r'],[P,SL-P,'z']];
+ {const p=padrao(papel,L,SL); if(p)return p;}
  if(COM_VOZ&&L>=2&&INST[id].tim==='metal'&&papel!=='B'&&nb>=2){const o=[[0,P,'z']];for(let k=1;k<nb;k++)o.push([k*P,P,'x']);return o;}
  if(ADITIVO&&L>=2&&papel!=='B'){const ad=aditivo(SL,P); if(ad){let o=0;return ad.map((d,k)=>{const r=[o,d,papel==='H'&&L>=3&&k%2?'y':'x'];o+=d;return r;});}}
  const pul=(f)=>{const o=[];for(let k=0;k<nb;k++)o.push(f(k));return o.flat();};
@@ -829,6 +856,7 @@ function ritmo(papel,id,L,SL,P,final){
  return pul(k=>[[k*P,P,k%2?'y':'x']]);}
 function batida(L,SL,P,final){
  if(final)return [SL];
+ {const E=ESTILOS[ESTILO]; if(E&&E.SL&&E.SL===SL)return E.gt[L-1].slice();}
  if(ADITIVO&&L>=2){const ad=aditivo(SL,P);if(ad)return ad;}
  if(L===1)return SL%P===0?Array(SL/P).fill(P):[SL];
  if(L===2)return Array(SL/2).fill(2);
@@ -838,6 +866,7 @@ function batida(L,SL,P,final){
 const PERC_LETRA={pe:'F',coxa:'A',palma:'c',estalo:'e'}, PERC_XML={pe:['F',4],coxa:['A',4],palma:['C',5],estalo:['E',5]}, PERC_MIDI={pe:36,coxa:45,palma:39,estalo:37};
 function percCompasso(L,len,P,final){
  if(final)return [[0,len,'palma']];
+ {const E=ESTILOS[ESTILO]; if(E&&E.SL&&len%E.SL===0){const o=[];for(let c=0;c<len;c+=E.SL)E.pc[L-1].forEach(([s,d,t])=>o.push([c+s,d,t]));return o;}}
  if(ADITIVO&&L>=2){
   /* duas linhas: os pés no pulso, as palmas na série aditiva */
   const segs=[];for(let s=0;s<len;){const SL=P===4&&len===16?8:len;segs.push([s,SL]);s+=SL;}
@@ -860,6 +889,8 @@ function percCompasso(L,len,P,final){
 function camada(k,L,len,P,final){
  const som=['pe','palma','coxa','estalo'][k];
  if(final)return [[0,Math.min(len,P*2),som]];
+ {const E=ESTILOS[ESTILO]; if(E&&E.SL&&len%E.SL===0){const on=percCompasso(L,len,P,false).filter(x=>x[2]===som).map(x=>x[0]);
+   if(on.length)return on.map((t,i)=>[t,Math.min((on[i+1]??len)-t,P),som]);}}
  const nb=len/P; if(!Number.isInteger(nb))return [[0,len,som]];
  let on=[];
  const tempos=[...Array(nb).keys()].map(b=>b*P);
@@ -989,13 +1020,14 @@ function arranja(song,op){
   if(pres.includes('tc1')&&h!=='tc1'){
    const nb=g.len/P, v=voicing(K,ch,prev.tc1||66,...rC('tc1',L));
    if(v){prev.tc1=(v[0].midi+v[2].midi)/2; const ev=(s,du)=>parts.tc1[g.mi].push({s:g.s+s,dur:du,...v[0],ac:v.slice(1)});
-    const adT=ADITIVO&&L>=2&&!final?aditivo(g.len,P):null;
-    if(adT){let o=0;adT.forEach(d=>{ev(o,d);o+=d;});}
+    const adT=ADITIVO&&L>=2&&!final?aditivo(g.len,P):null, pE=!final?padrao('I',Math.max(L,2),g.len):null;
+    if(pE)pE.forEach(([o,du,w])=>{if(w==='z')parts.tc1[g.mi].push({s:g.s+o,dur:du,rest:1});else ev(o,du);});
+    else if(adT){let o=0;adT.forEach(d=>{ev(o,d);o+=d;});}
     else if(final||L===1||!Number.isInteger(nb)||nb<2)ev(0,g.len);
     else if(L===2){parts.tc1[g.mi].push({s:g.s,dur:P,rest:1});for(let k=1;k<nb;k++)ev(k*P,P);}
     else for(let k=0;k<nb;k++){parts.tc1[g.mi].push({s:g.s+k*P,dur:2,rest:1});ev(k*P+2,P-2);}}}
   if(pres.includes('tc2')){
-   ritmo('B','vc',L,g.len,P,final).forEach(([o,du,w])=>{const t={r:[ch.r],'5':[mod(ch.r+4,7)],'3':[mod(ch.r+2,7)]}[w];
+   ritmo('B','vc',L,g.len,P,final).forEach(([o,du,w])=>{if(w==='z'){parts.tc2[g.mi].push({s:g.s+o,dur:du,rest:1});return;} const t={r:[ch.r],'5':[mod(ch.r+4,7)],'3':[mod(ch.r+2,7)]}[w];
     const n=realiza(K,ch,t,'tc2',prev.tc2,L); prev.tc2=n.midi; parts.tc2[g.mi].push({s:g.s+o,dur:du,d:n.d,midi:n.midi});});}
   /* violão */
   if(pres.includes('gt')){const ns=formaNotas(K,ch,g.nome); let s=0;
@@ -1158,6 +1190,8 @@ function corta(ev,nM){
    ============================================================ */
 const PECAS=[24,16,12,8,6,4,3,2,1];
 function divide(d){const o=[];while(d>0){const p=PECAS.find(x=>x<=d);o.push(p);d-=p;}return o;}
+/* figura que não existe sozinha (5, 7, 10…) e começa fora do tempo: divide primeiro no tempo seguinte */
+function divideT(s,d,P){if(PECAS.includes(d)||!P||s%P===0)return divide(d); const ate=P-(s%P); return ate<d?divide(ate).concat(divide(d-ate)):divide(d);}
 function abcNota(n,dur,est,sig,semDur){
  const l=lOf(n.d),o=oOf(n.d),a=accOf(n),k=l+'_'+o,cur=k in est?est[k]:sig[l]; let pre='';
  if(a!==cur){pre={'-2':'__','-1':'_','0':'=','1':'^','2':'^^'}[a]||'';est[k]=a;}
@@ -1166,7 +1200,7 @@ function abcNota(n,dur,est,sig,semDur){
 const silTxt=t=>t.replace(/[*_|%\\]/g,'').replace(/-/g,'‑');
 function abcCompasso(evs,sig,P,acs,modo){
  const est={}; let out='', curta=false; const w=[];
- evs.forEach(e=>{const ps=divide(e.dur); let s=e.s;
+ evs.forEach(e=>{const ps=divideT(e.s,e.dur,P); let s=e.s;
   ps.forEach((d,k)=>{
    const junta=curta&&d<4&&!e.rest&&s%P!==0;
    if(out&&!junta)out+=' ';
@@ -1231,7 +1265,7 @@ function geraXML(a,ids){
    m.forEach(e=>{
     acs.filter(c=>c.s>=e.s&&c.s<e.s+e.dur).forEach(c=>{const r=altura(a.K,a.K.l+c.ch.r+28,false),ra=accOf(r),kd=KIND[c.ch.q]||KIND[''];
      x+='<harmony><root><root-step>'+LET[lOf(r.d)]+'</root-step>'+(ra?'<root-alter>'+ra+'</root-alter>':'')+'</root><kind text="'+kd[1]+'">'+kd[0]+'</kind>'+(c.s>e.s?'<offset>'+(c.s-e.s)+'</offset>':'')+'</harmony>';});
-    const ps=divide(e.dur);
+    const ps=divideT(e.s,e.dur,a.P);
     if(!e.rest&&e.txt)x+='<direction placement="above"><direction-type><words>'+xe(e.txt)+'</words></direction-type>'+(e.txt==='pizz.'?'<sound pizzicato="yes"/>':'')+'</direction>';
     if(!e.rest&&e.dyn)x+='<direction placement="below"><direction-type><dynamics><'+e.dyn+'/></dynamics></direction-type><sound dynamics="'+Math.round(DYNV[e.dyn]*90)+'"/></direction>';
     ps.forEach((d,pi)=>{const [tp,dot]=TIPO[d];
@@ -1579,10 +1613,17 @@ function ui(){
  $('#uN').innerHTML=[2,3,4].map(n=>'<button type="button" class="chip" data-un="'+n+'" aria-pressed="'+(st.uN===n)+'">'+n+(ehPc?' camadas':' vozes')+'</button>').join('');
  $('#nivel').innerHTML=NIVEIS.map(([n,t])=>'<button type="button" class="chip" data-n="'+n+'" aria-pressed="'+(st.L===n)+'"><b>'+n+'</b><small>'+t+'</small></button>').join('');
  $('#nivelDica').textContent=DICA_NIVEL[st.L];
- $$('#aditivo [data-ad]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.ad===(st.aditivo?1:0))));
- $('#aditivoDica').textContent=st.aditivo?(st.L<2?'O ritmo aditivo vale a partir do nível 2.':'O baixo marca o pulso; as vozes internas, o violão e as palmas agrupam em 3+3+2 (em 3/4 e 6/8, a hemíola). Os pés da percussão seguem o pulso: duas linhas ao mesmo tempo, como propõe Gramani.'):'Acompanhamento marcando o pulso do compasso.';
+ estiloUI();
  $('#bpm').value=st.bpm; $('#bpmV').textContent=st.bpm;}
 let song=null, arrAtual=null;
+function estiloUI(){
+ if(!st.estilo)st.estilo=st.aditivo?'aditivo':'pulso';
+ const sg=song, num=sg?sg.num:2, den=sg?sg.den:4;
+ $('#aditivo').innerHTML=ORDEM_EST.map(e=>{const ok=estiloCabe(e,num,den);
+  return '<button type="button" class="chip" data-est="'+e+'" aria-pressed="'+(st.estilo===e)+'"'+(ok?'':' aria-disabled="true" style="opacity:.45" title="Não cabe no compasso '+num+'/'+den+'"')+'>'+ESTILOS[e].n+'</button>';}).join('');
+ const E=ESTILOS[st.estilo]||ESTILOS.pulso, ok=estiloCabe(st.estilo,num,den);
+ $('#aditivoDica').textContent=!ok?E.n+' pede compasso '+(E.SL===8?'2/4 ou 4/4':'3/4')+'; esta canção está em '+num+'/'+den+', então o acompanhamento ficou no pulso.':
+  (st.estilo==='aditivo'&&st.L<2?'O ritmo aditivo vale a partir do nível 2.':E.d);}
 const palco=Palco({papel:'#papel',ver:'#ver',btn:'#tocar',sub:(a,v)=>{const kp=v&&v!=='grade'&&a.kp[v], curto=window.innerWidth<=760&&v!=='grade'; return (v&&v!=='grade'?(curto?INST[v].curto:nomeVista(v))+' · ':'Arranjo · ')+(kp&&kp.f!==a.K.f?'escrito em '+nomeKey(kp)+(curto?'':' (som real: '+a.K.nome+')'):a.K.nome)+(curto?'':' · nível '+a.L);},aoVer:v=>quemOpcoes(v)});
 function quemOpcoes(v){
  const q=$('#quem'), a=arrAtual; if(!a)return;
@@ -1605,14 +1646,15 @@ function refaz(){
  opcoesMel(pres);
  const tl=KEYS.filter(k=>k.min===song.K.min);
  if(st.tom!=='auto'&&!tl.some(k=>k.id===st.tom))st.tom='auto';
- ADITIVO=!!st.aditivo;
+ if(!st.estilo)st.estilo=st.aditivo?'aditivo':'pulso';
+ ESTILO=estiloCabe(st.estilo,song.num,song.den)?st.estilo:'pulso'; ADITIVO=ESTILO==='aditivo'; estiloUI();
  const a=arranja(song,{forma:pres,L:st.L,tom:st.tom,mel:st.mel,bpm:st.bpm});
  arrAtual=a;
  $('#tom').innerHTML='<option value="auto">Automática ('+a.K.nome+')</option>'+tl.map(k=>'<option value="'+k.id+'">'+k.nome+'</option>').join('');
  $('#tom').value=st.tom;
  $('#arTit').textContent=song.titulo;
  const r=song.src.p?'Música na escola primária, p. '+song.src.p+' · ':'';
- $('#arMeta').innerHTML='<b>'+esc(a.K.nome)+'</b> (som real) · '+a.num+'/'+a.den+' · nível '+a.L+' · '+a.ids.filter(i=>i!=='tc2').length+' partes · '+esc(r+(song.src.g||'Melodia própria'))+(song.src.rev?' · transcrição provisória':'');
+ $('#arMeta').innerHTML='<b>'+esc(a.K.nome)+'</b> (som real) · '+a.num+'/'+a.den+' · nível '+a.L+(ESTILO!=='pulso'?' · '+ESTILOS[ESTILO].n:'')+' · '+a.ids.filter(i=>i!=='tc2').length+' partes · '+esc(r+(song.src.g||'Melodia própria'))+(song.src.rev?' · transcrição provisória':'');
  palco.mostra(a); quemOpcoes(palco.ver);
  const av=$('#avisos'); av.hidden=false;
  if(a.avisos.length){av.className='avisos';av.innerHTML='<p><b>Revise antes de entregar:</b></p><ul>'+a.avisos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p style="margin-top:6px">Experimente outra tonalidade, o nível seguinte ou outro naipe na melodia.</p>';}
@@ -1678,7 +1720,7 @@ $('#uN').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!
 $('#presets').addEventListener('change',e=>{const i=+e.target.value;if(i<0)return;st.forma=PRESETS[i][1].slice();st.tom='auto';ui();refaz();});
 $('#nivel').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;st.L=+b.dataset.n;ui();refaz();});
 $('#tom').addEventListener('change',e=>{st.tom=e.target.value;refaz();});
-$('#aditivo').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;st.aditivo=b.dataset.ad==='1';ui();refaz();});
+$('#aditivo').addEventListener('click',e=>{const b=e.target.closest('[data-est]');if(!b)return;st.estilo=b.dataset.est;st.aditivo=st.estilo==='aditivo';refaz();});
 $('#mel').addEventListener('change',e=>{st.mel=e.target.value;refaz();});
 $('#bpm').addEventListener('input',e=>{st.bpm=+e.target.value;$('#bpmV').textContent=st.bpm;if(arrAtual)arrAtual.bpm=st.bpm;guarda.set('st2',st);});
 $('#bpm').addEventListener('change',()=>refaz());
@@ -2182,7 +2224,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={setAditivo:v=>{ADITIVO=v;},configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>

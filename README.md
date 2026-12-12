@@ -9,6 +9,7 @@ Funciona no navegador do computador e do celular, e pode ser **instalada no celu
 ## O que tem
 
 - **Orquestração:** os arranjos seguem princípios de N. Rimsky-Korsakov (*Principles of Orchestration*, 1922, domínio público): melodia em relevo, dinâmicas que equilibram os naipes, sensível sem dobrar, respiração dos sopros e acompanhamento leve com coro.
+- **Estilos brasileiros de acompanhamento:** baião, xote, marchinha e valsa de seresta, além do pulso e do ritmo aditivo 3+3+2.
 - **Arranjo:** canções folclóricas brasileiras, seis melodias de Natal em domínio público (ou uma melodia sua, digitada ou aberta de uma partitura MusicXML do MuseScore, Finale, Sibelius ou Noteflight) arranjadas no nível do grupo, com grade, partes, cifras, letra e som.
   - **Formações:** cordas; sopros (flauta, clarinete, sax alto, trompete, trombone), com as partes já transpostas; coro a 2 ou 4 vozes, com a letra; flauta doce, teclado, violão (cifras, desenhos dos acordes e batida) e percussão corporal; ou um só instrumento dividido em 2, 3 ou 4 vozes.
   - **Três níveis:** primeiros passos, básico e intermediário.
