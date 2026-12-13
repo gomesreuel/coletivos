@@ -2,7 +2,7 @@
    A página e os ícones ficam guardados na instalação. Os sons dos instrumentos
    vêm de bibliotecas abertas na internet: cada um que tocar uma vez também fica
    guardado. Sem internet e sem o som guardado, a página usa o som sintetizado. */
-var VERSAO = 'coletivos-2026-12-12j';
+var VERSAO = 'coletivos-2026-12-13a';
 var BASE = ['./', 'index.html', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-maskable-512.png', 'apple-touch-icon.png', 'icone.svg'];
 
 self.addEventListener('install', function (e) {
@@ -21,6 +21,8 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   /* a contagem anônima de visitas nunca fica guardada: vai direto para a rede */
   if (/(^|\.)goatcounter\.com$/.test(url.hostname)) return;
+  /* as partituras do acervo vão direto para a rede, sem ocupar o aparelho */
+  if (url.origin === location.origin && /\/acervo\//.test(url.pathname)) return;
   /* a página: primeiro a rede (para receber as atualizações), e a cópia guardada se não houver internet */
   if (req.mode === 'navigate' || (url.origin === location.origin && /index\.html$|\/$/.test(url.pathname))) {
     e.respondWith(fetch(req).then(function (r) {

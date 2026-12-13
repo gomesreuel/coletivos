@@ -16,6 +16,7 @@ Funciona no navegador do computador e do celular, e pode ser **instalada no celu
   - **Formações:** cordas; sopros (flauta, clarinete, sax alto, trompete, trombone), com as partes já transpostas; coro a 2 ou 4 vozes, com a letra; flauta doce, teclado, violão (cifras, desenhos dos acordes e batida) e percussão corporal; ou um só instrumento dividido em 2, 3 ou 4 vozes.
   - **Três níveis:** primeiros passos, básico e intermediário.
   - **Para o ensaio:** revezamento da melodia entre os naipes e "tocar todos menos a minha parte".
+- **Acervo de música brasileira:** 503 partituras de Ernesto Nazareth, Chiquinha Gonzaga, Zequinha de Abreu, Anacleto de Medeiros e Joaquim Callado, com busca por compositor, gênero e título. Os 498 PDFs com licença CC BY-SA 4.0 estão na pasta [`acervo/`](acervo/) (edições do Instituto Musica Brasilis); 15 obras já têm a melodia pronta para arranjar.
 - **Aquecimento:** escala em uníssono, escala sobre bordão, coral de afinação e escala em cânone, para qualquer formação.
 - **Jogos:** eco rítmico em rodadas (escutem, agora vocês, confiram), "Duas linhas" (dissociação rítmica: pés no pulso e voz numa série de 2 e 3), "Qual é a corda?" e 18 cartas ilustradas de dinâmicas de grupo.
 - **Ritmo aditivo:** acompanhamento em 3+3+2 (e hemíola em 3/4 e 6/8) contra o pulso do baixo, a partir da proposta de José Eduardo Gramani (*Rítmica*, 1988; *Rítmica viva*, 1996). O app usa a forma e o procedimento, com citação, e não reproduz os exercícios dos livros.
@@ -45,6 +46,8 @@ O som usa amostras reais dos instrumentos quando há internet. Sem internet, a p
 ## Repertório
 
 As canções vêm de *Música na escola primária* (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico. As melodias e as letras são tradicionais, de domínio público. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.
+
+O grupo **Música brasileira** traz 15 melodias transcritas das edições do [Instituto Musica Brasilis](https://musicabrasilis.org.br) (CC BY-SA 4.0): a parte A de obras de Anacleto de Medeiros, Joaquim Callado, Chiquinha Gonzaga, Zequinha de Abreu e Ernesto Nazareth, compositores em domínio público. Cada melodia indica a edição de origem.
 
 Os arranjos são gerados pela própria página, por regras de harmonização e de distribuição de vozes. São um ponto de partida: o professor revisa e adapta cada um ao seu grupo.
 
