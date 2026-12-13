@@ -12,7 +12,7 @@ Funciona no navegador do computador e do celular, e pode ser **instalada no celu
 - **Estilos brasileiros de acompanhamento:** baião, xote, marchinha e valsa de seresta, além do pulso e do ritmo aditivo 3+3+2.
 - **Harmonia funcional:** graus e funções (tônica, subdominante, dominante), dominantes secundários que resolvem no seu alvo (com II cadencial), diminuto de passagem, IVm de empréstimo modal, análise harmônica opcional sob as cifras e a escala de cada acorde para improvisar.
 - **Estilo do arranjo:** Escolar, Orquestral (Rimsky-Korsakov), Popular brasileira (Chediak) e Rítmico (Gramani), cada um nos três níveis.
-- **Arranjo:** canções folclóricas brasileiras, seis melodias de Natal em domínio público (ou uma melodia sua, digitada ou aberta de uma partitura MusicXML do MuseScore, Finale, Sibelius ou Noteflight) arranjadas no nível do grupo, com grade, partes, cifras, letra e som.
+- **Arranjo:** canções folclóricas brasileiras, cinco trechos d'*O Quebra-Nozes* de Tchaikovsky com as vozes da orquestração original, seis melodias de Natal em domínio público (ou uma melodia sua, digitada ou aberta de uma partitura MusicXML do MuseScore, Finale, Sibelius ou Noteflight) arranjadas no nível do grupo, com grade, partes, cifras, letra e som.
   - **Formações:** cordas; sopros (flauta, clarinete, sax alto, trompete, trombone), com as partes já transpostas; coro a 2 ou 4 vozes, com a letra; flauta doce, teclado, violão (cifras, desenhos dos acordes e batida) e percussão corporal; ou um só instrumento dividido em 2, 3 ou 4 vozes.
   - **Três níveis:** primeiros passos, básico e intermediário.
   - **Para o ensaio:** revezamento da melodia entre os naipes e "tocar todos menos a minha parte".
@@ -48,6 +48,10 @@ O som usa amostras reais dos instrumentos quando há internet. Sem internet, a p
 As canções vêm de *Música na escola primária* (MEC, Biblioteca da Professora Brasileira, 1962), coletânea do canto orfeônico. As melodias e as letras são tradicionais, de domínio público. As transcrições são as do Autônomos; as marcadas como provisórias ainda serão conferidas.
 
 O grupo **Música brasileira** traz 15 melodias transcritas das edições do [Instituto Musica Brasilis](https://musicabrasilis.org.br) (CC BY-SA 4.0): a parte A de obras de Anacleto de Medeiros, Joaquim Callado, Chiquinha Gonzaga, Zequinha de Abreu e Ernesto Nazareth, compositores em domínio público. Cada melodia indica a edição de origem.
+
+O grupo **Tchaikovsky · O Quebra-Nozes** traz cinco trechos da Suíte *O Quebra-Nozes*, Op. 71a (1892), de P. I. Tchaikovsky, em domínio público: Marcha, Dança da Fada Açucarada, Trepak, Dança chinesa e Valsa das flores. Além da melodia, cada trecho guarda vozes da orquestração original: a harmonia compasso a compasso, a linha de baixo e, quando há, o contracanto. O arranjo distribui essas vozes entre os instrumentos do grupo, em vez de inventar a harmonia e o baixo. As figuras curtas demais para o Coletivos (quiálteras de 5 e de 7, fusas) foram adaptadas para semicolcheias.
+
+As obras podem trazer três campos opcionais com as vozes originais: `hm` (cifras por compasso, na tonalidade da obra; vírgula divide o segmento, como `B7,E7`), `bx` (baixo) e `cc` (contracanto), estes dois no mesmo formato da melodia e com o mesmo número de compassos.
 
 Os arranjos são gerados pela própria página, por regras de harmonização e de distribuição de vozes. São um ponto de partida: o professor revisa e adapta cada um ao seu grupo.
 
