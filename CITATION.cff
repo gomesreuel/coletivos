@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: "Gomes da Silva"
     given-names: "Reuel"
-version: "0.5.0"
-date-released: "2026-12-11"
+version: "0.6.0"
+date-released: "2026-12-13"
 license: MIT
 doi: "10.5281/zenodo.25107685"
 repository-code: "https://github.com/gomesreuel/coletivos"
@@ -15,7 +15,8 @@ abstract: >-
   Ferramenta web livre e gratuita, em português, para professores de grupos
   musicais: arranjos de canções folclóricas brasileiras por nível para cordas,
   sopros, coro, flauta doce, teclado, violão e percussão corporal, ou para um
-  só instrumento em vozes; aquecimentos, jogos musicais e exportação em
+  só instrumento em vozes; trechos d'O Quebra-Nozes de Tchaikovsky com as
+  vozes da orquestração original; aquecimentos, jogos musicais e exportação em
   MusicXML e MIDI. Funciona no celular e sem internet (PWA).
 keywords:
   - educação musical
