@@ -2400,7 +2400,7 @@ $('#btInst').addEventListener('click',abreInstalar);
 /* ============================================================
    Acervo Musica Brasilis
    ============================================================ */
-const ACV_PDF='https://gomesreuel.github.io/coletivos/acervo/', ACV_MB='https://musicabrasilis.org.br/pt-br/partituras/';
+const ACV_PDF='https://github.com/gomesreuel/coletivos/blob/main/acervo/', ACV_MB='https://musicabrasilis.org.br/pt-br/partituras/';
 const acervo={comp:'todos',q:'',gen:'',soMel:false,n:40,
  obras(){const q=this.q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   return ACERVO.obras.filter(o=>(this.comp==='todos'||ACERVO.comp[o[0]][0]===this.comp)&&(!this.gen||o[5]===this.gen)&&(!this.soMel||o[8])

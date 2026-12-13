@@ -1,0 +1,4 @@
+# As partituras do acervo ficam no repositório, fora do site publicado,
+# para a página do Coletivos continuar leve e rápida de publicar.
+exclude:
+  - acervo
