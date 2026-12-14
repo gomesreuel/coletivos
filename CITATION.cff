@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: "Gomes da Silva"
     given-names: "Reuel"
-version: "0.6.0"
+version: "0.7.0"
 date-released: "2026-12-13"
 license: MIT
 doi: "10.5281/zenodo.25107685"
@@ -16,8 +16,11 @@ abstract: >-
   musicais: arranjos de canções folclóricas brasileiras por nível para cordas,
   sopros, coro, flauta doce, teclado, violão e percussão corporal, ou para um
   só instrumento em vozes; trechos d'O Quebra-Nozes de Tchaikovsky com as
-  vozes da orquestração original; aquecimentos, jogos musicais e exportação em
-  MusicXML e MIDI. Funciona no celular e sem internet (PWA).
+  vozes da orquestração original, na forma da partitura; acervo de música
+  brasileira (Nazareth, Chiquinha Gonzaga e outros) pronto para arranjar;
+  sinais de repetição (ritornelo, casas, D.C., D.S., Fine e Coda);
+  aquecimentos, jogos musicais e exportação em MusicXML e MIDI. Funciona no
+  celular e sem internet (PWA).
 keywords:
   - educação musical
   - prática de conjunto

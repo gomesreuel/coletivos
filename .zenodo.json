@@ -6,7 +6,7 @@
       "name": "Gomes da Silva, Reuel"
     }
   ],
-  "description": "<p>Ferramenta web livre e gratuita, em português, para professores de grupos musicais: arranjos de canções folclóricas brasileiras por nível para cordas, sopros (com as partes transpostas), coro a 2 ou 4 vozes com letra, flauta doce, teclado, violão com cifras e percussão corporal, ou para um só instrumento dividido em vozes; trechos d'<i>O Quebra-Nozes</i> de Tchaikovsky com a melodia, a harmonia, o baixo e o contracanto da orquestração original; aquecimentos, jogos musicais ilustrados e exportação em MusicXML, MIDI e partes para imprimir. Funciona no celular e sem internet (PWA).</p><p>Acesse: <a href=\"https://gomesreuel.github.io/coletivos/\">https://gomesreuel.github.io/coletivos/</a></p><p>Código sob licença MIT; textos e materiais didáticos sob CC BY-SA 4.0 (ver LICENCA-CONTEUDO.md).</p>",
+  "description": "<p>Ferramenta web livre e gratuita, em português, para professores de grupos musicais: arranjos de canções folclóricas brasileiras por nível para cordas, sopros (com as partes transpostas), coro a 2 ou 4 vozes com letra, flauta doce, teclado, violão com cifras e percussão corporal, ou para um só instrumento dividido em vozes; trechos d'<i>O Quebra-Nozes</i> de Tchaikovsky com a melodia, a harmonia, o baixo e o contracanto da orquestração original, na forma da partitura, com ritornelos e casas de 1ª e 2ª vez; acervo de música brasileira (Ernesto Nazareth, Chiquinha Gonzaga, Zequinha de Abreu, Anacleto de Medeiros e Joaquim Callado) pronto para arranjar; sinais de repetição (ritornelo, casas, D.C., D.S., <i>Fine</i> e Coda) na partitura, no som e no MusicXML; aquecimentos, jogos musicais ilustrados e exportação em MusicXML, MIDI e partes para imprimir. Funciona no celular e sem internet (PWA).</p><p>Acesse: <a href=\"https://gomesreuel.github.io/coletivos/\">https://gomesreuel.github.io/coletivos/</a></p><p>Código sob licença MIT; textos e materiais didáticos sob CC BY-SA 4.0 (ver LICENCA-CONTEUDO.md).</p>",
   "license": "MIT",
   "language": "por",
   "keywords": [
@@ -19,5 +19,5 @@
     "jogos musicais",
     "musicalização"
   ],
-  "version": "0.6.0"
+  "version": "0.7.0"
 }
