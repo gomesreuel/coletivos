@@ -1,6 +1,6 @@
 # Acervo de música brasileira do Coletivos
 
-Cópias, sem alteração, das partituras do **Instituto Musica Brasilis** (<https://musicabrasilis.org.br>) de cinco compositores brasileiros, todas publicadas pelo instituto sob a licença **Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0)**: <https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br>.
+Cópias, sem alteração, das partituras do **Instituto Musica Brasilis** (<https://musicabrasilis.org.br>) de cinco compositores brasileiros e de duas coleções de canções populares anônimas, todas publicadas pelo instituto sob a licença **Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0)**: <https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br>.
 
 | Compositor | Pasta | Partituras |
 |---|---|---|
@@ -9,7 +9,9 @@ Cópias, sem alteração, das partituras do **Instituto Musica Brasilis** (<http
 | Zequinha de Abreu (1880–1935) | `zequinha-de-abreu/` | 67 |
 | Anacleto de Medeiros (1866–1907) | `anacleto-de-medeiros/` | 31 |
 | Joaquim Callado (1848–1880) | `joaquim-callado/` | 19 |
-| **Total** | | **498** |
+| Anônimo · Canções Populares do Brasil | `anonimo-obras-da-colecao-cancoes-populares-do-brasil/` | 59 |
+| Anônimo · coletânea de João Mohana | `anonimo-obras-compiladas-por-joao-mohana/` | 42 |
+| **Total** | | **599** |
 
 ## Créditos
 
