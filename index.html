@@ -309,6 +309,15 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
   <label class="campo"><span>Andamento: <b id="aqBpmV">72</b> por minuto</span><input type="range" id="aqBpm" min="40" max="132" step="2" value="72"></label>
   <p class="dica">A formação e o nível são os mesmos da aba Arranjo. Cada instrumento transpositor recebe a parte já escrita no seu tom.</p>
   </div></details>
+  <details class="ajustes" id="cadBox"><summary><span>Caderno de aquecimento (PDF)</span><b>Montar</b></summary><div class="lado" style="gap:12px;padding-top:12px">
+   <p class="dica">Uma apostila com os exercícios das etapas escolhidas, na formação e no nível do grupo: capa, sumário, orientações, objetivo, o que ouvir, como fazer e a partitura de cada exercício.</p>
+   <label class="campo"><span>Nome do grupo (vai na capa)</span><input type="text" id="cadGrupo" placeholder="Ex.: Orquestra Jovem da escola" style="font:inherit;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
+   <div class="campo"><span>Versão</span><div class="chips" id="cadVersao"></div></div>
+   <div class="campo"><span>Tonalidade</span><div class="chips" id="cadTons"></div></div>
+   <div class="campo"><span>Etapas</span><div class="chips" id="cadEtapas"></div></div>
+   <button class="btn uru" type="button" id="cadBaixar">Baixar o caderno</button>
+   <p class="msg" id="cadMsg" aria-live="polite"></p>
+  </div></details>
  </div></aside>
  <div class="lado">
   <div class="cabArr"><div><h2 id="aqTit">Escala em uníssono</h2><p class="meta" id="aqMeta"></p></div>
@@ -1987,6 +1996,176 @@ async function geraPDF(a,vistas,subDe){
     else{doc.setFont('times','bold');doc.setFontSize(10);doc.text(latin(t),x,yy);}});}}
  }finally{tmp.remove();}
  return doc.output('blob');}
+/* ============================================================
+   Caderno de aquecimento: apostila em PDF (professor e aluno)
+   ============================================================ */
+const CADERNO_TXT={
+ nota:{obj:'Afinar o uníssono e sustentar um som igual do começo ao fim.',ouvir:'Os batimentos (o som "ondulando") somem quando todos chegam à mesma altura; a nota não pode cair no fim do arco ou do fôlego.',
+  passos:['Todos tocam a tônica, cada um na sua oitava, por quatro tempos.','Siga as dinâmicas: pp, mp, f e p, sem mudar a afinação.','Respire ou troque o arco junto com o grupo, no fim de cada compasso.'],var:'Faça cada nota com crescendo e diminuendo (a "forquilha"); depois troque a tônica pela quinta.'},
+ unis:{obj:'Afinar a escala em grupo, nota a nota, e unificar a pulsação.',ouvir:'Os semitons (3–4 e 7–8 no tom maior) pedem cuidado: costumam sair largos.',
+  passos:['Combine o andamento contando dois compassos em voz alta.','Toquem a escala subindo e descendo, cada um na sua oitava.','Pare numa nota longa que não estiver afinada e corrija antes de seguir.'],var:'Troque o ritmo de cada nota (mínimas, semínimas, "tá ti-ti") e cante a escala com o nome das notas.'},
+ arpejo:{obj:'Conhecer o acorde da tônica: fundamental, terça e quinta.',ouvir:'A terça define se o acorde é maior ou menor; a quinta deve soar "parada", sem batimento.',
+  passos:['Toquem o arpejo subindo até a oitava e voltando.','Na oitava, segurem e escutem o acorde inteiro.','Repitam mais devagar se alguém não chegou junto à nota de cima.'],var:'Façam o arpejo em cânone, cada naipe começando um tempo depois do outro, e o acorde aparece sozinho.'},
+ bordao:{obj:'Ouvir cada nota da escala contra uma nota fixa.',ouvir:'Algumas notas "combinam" com o bordão (terça, quinta, oitava) e outras pedem resolução (segunda, sétima).',
+  passos:['Os graves sustentam a tônica, trocando o arco ou o fôlego sem cortar o som.','Os agudos tocam a escala devagar.','Parem nas notas que geram tensão e escutem antes de seguir.'],var:'Troquem os papéis: quem fazia a escala vai para o bordão.'},
+ tercas:{obj:'Tocar em duas vozes paralelas, como num contracanto.',ouvir:'As terças alternam entre maiores e menores conforme o grau da escala; juntas, as duas vozes soam como uma só melodia mais "cheia".',
+  passos:['Os naipes graves fazem a escala; os agudos, a mesma escala uma terça acima.','Comecem devagar, com notas longas.','Equilibrem o volume: a voz de baixo não pode sumir.'],var:'Troquem as vozes entre os naipes; depois tentem em sextas (a voz de cima uma oitava abaixo).'},
+ coral:{obj:'Afinar acordes e ouvir as funções tônica, subdominante e dominante.',ouvir:'A dominante (V) pede a volta à tônica: a sensível (sétimo grau) sobe meio tom.',
+  passos:['Cada um sustenta a sua nota do acorde.','Escutem o acorde inteiro antes de mudar.','Mudem juntos, sem pausa entre os acordes, no menor movimento possível.'],var:'Cantem os acordes em "u" e depois em "a"; o regente pode parar num acorde para afinar naipe por naipe.'},
+ triades:{obj:'Conhecer os sete acordes do tom (o campo harmônico) pelo arpejo.',ouvir:'Os acordes maiores (I, IV, V), menores (IIm, IIIm, VIm) e o diminuto (VII°) têm cores diferentes.',
+  passos:['Toquem o arpejo de cada grau: fundamental, terça, quinta e terça.','Digam em voz alta o grau antes de cada arpejo.','Na volta, comecem do VII° e desçam.'],var:'O professor toca um arpejo e o grupo descobre de qual grau é.'},
+ canone:{obj:'Manter a própria linha enquanto os outros naipes tocam outra coisa.',ouvir:'As entradas formam terças em sequência: quando todos afinam, o cânone soa como acordes.',
+  passos:['Cada naipe entra dois tempos depois do anterior.','Quem entra primeiro termina primeiro e sustenta a nota final.','Não acelerem: o pulso é de todos.'],var:'Façam as entradas a cada tempo, ou com a escala em terças.'},
+ iiv:{obj:'Ouvir e afinar a cadência II–V–I, a mais usada da música popular.',ouvir:'A sétima do V7 desce para a terça do acorde de chegada; a terça do V7 (sensível) sobe para a tônica.',
+  passos:['Sustentem cada acorde; o IIm7 e o V7 dividem o compasso.','Escutem a nota que muda de um acorde para o outro: quase todas andam por grau conjunto.','Terminem no I7M e escutem a sétima maior.'],var:'Toquem o mesmo encadeamento em outras tonalidades; o grupo descobre que a cadência é a mesma.'},
+ campo4:{obj:'Conhecer os acordes de quatro sons (tétrades) do tom.',ouvir:'Cada grau tem uma qualidade: I7M e IV7M (maiores com sétima maior), IIm7, IIIm7 e VIm7 (menores com sétima), V7 (dominante) e VIIm7(♭5).',
+  passos:['Subam pela escala, um acorde por compasso.','Digam o nome do acorde antes de tocar.','Parem no V7 e escutem a tensão do trítono.'],var:'Toquem só os acordes menores (IIm7, IIIm7, VIm7) e depois só os maiores.'},
+ secund:{obj:'Ouvir acordes de fora do tom que preparam um grau do próprio tom.',ouvir:'Cada dominante secundário traz uma nota alterada que sobe meio tom para o acorde seguinte (ex.: o Si♭ do C7 desce para o Lá de F).',
+  passos:['Toquem devagar, um acorde por compasso.','Identifiquem a nota alterada de cada dominante.','Escutem a resolução no grau que vem depois.'],var:'Toquem o encadeamento sem os dominantes secundários e comparem.'},
+ iicad:{obj:'Aplicar a cadência II–V a outros graus do tom.',ouvir:'O IIIm7 e o A7 (V7/II) formam um II–V que leva ao IIm7; depois vem o II–V principal.',
+  passos:['Cada compasso tem dois acordes: troquem no terceiro tempo.','Sigam a voz que desce de meio em meio tom.','Terminem no I7M, bem afinado.'],var:'Repitam o exercício começando por outro grau, como o IV.'},
+ dim:{obj:'Usar o acorde diminuto para ligar dois graus vizinhos.',ouvir:'O baixo sobe cromaticamente (Dó, Dó♯, Ré, Ré♯, Mi); o diminuto tem três terças menores e soa "suspenso".',
+  passos:['Afinem bem o trítono do acorde diminuto.','O baixo anda por semitom; as outras vozes mudam pouco.','Escutem como o diminuto "empurra" para o acorde seguinte.'],var:'Troquem o diminuto pelo dominante secundário do mesmo lugar (A7 no lugar de C♯°) e comparem.'},
+ subv:{obj:'Ouvir a substituição do dominante pelo acorde meio tom acima da chegada.',ouvir:'O V7 e o SubV7 (♭II7) têm o mesmo trítono; o baixo do SubV7 desce meio tom para a tônica.',
+  passos:['Toquem primeiro a cadência com o V7.','Depois, a mesma cadência com o SubV7.','Escutem a diferença no baixo e nas vozes de cima.'],var:'Alternem V7 e SubV7 a cada repetição: o grupo diz qual ouviu.'},
+ cliche:{obj:'Tocar acordes invertidos com o baixo descendo por graus.',ouvir:'As vozes de cima quase não se movem; quem conduz é o baixo (Dó, Si♭, Lá, Lá♭, Sol).',
+  passos:['Os graves seguem a linha do baixo, sem pressa.','As outras vozes mantêm as notas comuns de um acorde para o outro.','Escutem a cor do Fm/Lá♭, o empréstimo do tom menor.'],var:'Cantem só a linha do baixo; depois só a voz mais aguda.'},
+ ciclo:{obj:'Encadear dominantes pelo ciclo das quintas.',ouvir:'Cada dominante resolve no seguinte; o baixo anda em quartas e as sétimas descem de meio em meio tom.',
+  passos:['Toquem um acorde por compasso.','Sigam a voz que desce cromaticamente.','Terminem na tônica com o acorde bem afinado.'],var:'Comecem mais longe no ciclo (B7, E7, A7…) ou acelerem para dois acordes por compasso.'},
+ tetrades:{obj:'Percorrer as notas de cada acorde do tom, preparando a improvisação.',ouvir:'O arpejo de quatro sons mostra o caminho seguro para o solo: as notas do acorde.',
+  passos:['Toquem o arpejo de cada grau, subindo e descendo.','Digam o nome da tétrade antes de tocar (C7M, Dm7…).','Depois, sobre o coral do campo harmônico, um aluno improvisa com essas notas.'],var:'Improvisem em pergunta e resposta: um naipe toca um arpejo, outro responde com outro.'}};
+const CADERNO_GLOS=[
+ ['Campo harmônico','os acordes formados sobre cada grau da escala. Em Dó maior: C, Dm, Em, F, G, Am, B° (tríades) ou C7M, Dm7, Em7, F7M, G7, Am7, Bm7(♭5) (tétrades).'],
+ ['Tétrade','acorde de quatro sons: fundamental, terça, quinta e sétima.'],
+ ['Cadência II–V–I','o encadeamento IIm7, V7, I (Dm7, G7, C), base da harmonia popular.'],
+ ['Dominante secundário','acorde dominante que prepara um grau do tom que não é a tônica. Ex.: A7 (V7/II) leva a Dm7.'],
+ ['II cadencial secundário','o IIm7 que vem antes de um dominante secundário. Ex.: Em7, A7, Dm7.'],
+ ['SubV7','acorde dominante meio tom acima do acorde de chegada, que divide o trítono com o V7. Ex.: Db7 no lugar de G7.'],
+ ['Diminuto de passagem','acorde diminuto entre dois graus vizinhos, com o baixo andando por semitom. Ex.: C, C♯°, Dm7.'],
+ ['Acorde invertido','acorde com outra nota que não a fundamental no baixo. Ex.: F/A, com a terça no baixo.'],
+ ['Ciclo das quintas','sequência de tonalidades ou acordes separados por quintas (ou quartas, no outro sentido): E7, A7, D7, G7, C.']];
+const RITMO_CAD={nota:'sb',coral:'sb',iiv:'sb',campo4:'sb',secund:'sb',iicad:'sb',dim:'sb',subv:'sb',cliche:'sb',ciclo:'sb',canone:'m'};
+/* tonalidades confortáveis para o grupo, em ordem (para o caderno com tonalidades variando) */
+function tonsDoGrupo(pres){
+ const r=KEYS.filter(k=>!k.min).map((k,i)=>{let c=i*0.05; new Set(pres.map(id=>INST[id].fam)).forEach(f=>{const v=CONF[f]&&CONF[f][k.id];c+=v==null?0:v;}); return {k,c};}).sort((a,b)=>a.c-b.c);
+ return r.slice(0,4).map(x=>x.k.id);}
+async function geraCaderno(op){
+ if(!temABC())throw new Error('abc');
+ await libsPDF();
+ const {jsPDF}=window.jspdf, S2P=window.svg2pdf.svg2pdf||window.svg2pdf;
+ const pres=op.forma, tons=op.varia?tonsDoGrupo(pres):[op.tom];
+ const exs=Object.keys(TIPOS_AQ).filter(k=>op.etapas.includes(TIPOS_AQ[k].e));
+ if(!exs.length)throw new Error('Escolha pelo menos uma etapa.');
+ const arrs=exs.map((k,i)=>({k,a:aquecimento({tipo:k,tom:tons[i%tons.length],ritmo:RITMO_CAD[k]||'sm',bpm:op.bpm,L:op.L,forma:pres})}));
+ const T=s=>latin(String(s)).replace(/[–—]/g,'-').replace(/…/g,'...').replace(/♯/g,'#');
+ const tmp=document.createElement('div'); tmp.style.cssText='position:absolute;left:-10000px;top:0;width:800px;background:#fff'; document.body.appendChild(tmp);
+ const nomeForma=a=>a.ids.filter(i=>i!=='tc2').map(i=>i==='tc1'?'Teclado':INST[i].nome).join(', ');
+ async function monta(modo,id){
+  const doc=new jsPDF({unit:'mm',format:'a4'}), M=16, W=210-2*M, BASE=297-M-6, COR=[15,94,99];
+  let y=M; const toc=[];
+  const nova=()=>{doc.addPage(); y=M+4;};
+  const cabe=h=>{if(y+h>BASE)nova();};
+  const texto=(s,{tam=10.5,est='normal',cor=[40,40,40],antes=0,depois=2,rec=0,larg=W}={})=>{
+   y+=antes; doc.setFont('helvetica',est); doc.setFontSize(tam); doc.setTextColor(...cor);
+   const ls=doc.splitTextToSize(T(s),larg-rec), lh=tam*0.42;
+   ls.forEach(l=>{cabe(lh); doc.text(l,M+rec,y+lh*0.8); y+=lh;}); y+=depois;};
+  const quem=id?(id==='tc1'?'Teclado':INST[id].nome):null;
+  /* capa */
+  doc.setFillColor(...COR); doc.rect(0,0,210,297,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(30); doc.text(T('Caderno de aquecimento'),M,90);
+  doc.setFontSize(15); doc.setFont('helvetica','normal');
+  doc.text(T(modo==='prof'?'Versão do professor: grade e orientações':'Versão do aluno'+(quem?': '+quem:'')),M,102);
+  if(op.grupo){doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(doc.splitTextToSize(T(op.grupo),W),M,122);}
+  doc.setFont('helvetica','normal'); doc.setFontSize(11);
+  const info=['Formação: '+nomeForma(arrs[0].a),'Nível '+op.L+' · '+(op.varia?'tonalidades variando: '+tons.map(t=>KEY(t).nome).join(', '):'tonalidade: '+KEY(tons[0]).nome)+' · andamento sugerido: '+op.bpm+' por minuto',exs.length+' exercícios, do '+ETAPAS_AQ.find(e=>e[0]===TIPOS_AQ[exs[0]].e)[1].toLowerCase()+' ao '+ETAPAS_AQ.find(e=>e[0]===TIPOS_AQ[exs[exs.length-1]].e)[1].toLowerCase()];
+  let yy=140; info.forEach(l=>{doc.splitTextToSize(T(l),W).forEach(x=>{doc.text(x,M,yy);yy+=6;});});
+  doc.setFontSize(9); doc.text(doc.splitTextToSize(T('Gerado pelo Coletivos (gomesreuel.github.io/coletivos), de Reuel Gomes da Silva. Encadeamentos a partir de Almir Chediak, Harmonia e improvisação, vol. I e II. Material livre para uso educacional.'),W),M,275);
+  /* sumário: página reservada, preenchida no fim */
+  doc.addPage(); const pagSum=doc.getNumberOfPages();
+  /* como usar */
+  nova();
+  texto('Como usar este caderno',{tam:18,est:'bold',cor:COR,depois:4});
+  if(modo==='prof')[
+   'Os exercícios estão em quatro etapas: Inicial, Básico, Intermediário e Avançado. Comece pela etapa que combina com o seu grupo e volte às anteriores como revisão.',
+   'Reserve de 5 a 10 minutos do ensaio para o aquecimento. Um ou dois exercícios bem feitos valem mais do que muitos às pressas.',
+   'Cada exercício traz o objetivo, o que ouvir, como fazer e uma variação. Peça ao grupo que escute antes de tocar: aquecer é afinar a mão e o ouvido.',
+   'Varie o andamento: comece devagar e só acelere quando todos estiverem juntos. Repita os exercícios em outras tonalidades (o Coletivos gera cada um em qualquer tom).',
+   'As partes dos instrumentos transpositores já estão escritas no tom de cada instrumento; a cifra da grade é a do som real.'].forEach(p=>texto(p,{depois:3}));
+  else[
+   'Este caderno traz a sua parte de cada exercício de aquecimento do grupo, já no tom do seu instrumento.',
+   'Antes de tocar, leia o objetivo e o que ouvir. Durante o exercício, escute o grupo: a sua nota faz parte de um acorde ou de uma escala de todos.',
+   'Estude sozinho devagar, com metrônomo, e leve as dúvidas para o ensaio.'].forEach(p=>texto(p,{depois:3}));
+  /* exercícios */
+  let etapaAnt=null;
+  for(const {k,a} of arrs){
+   const E=TIPOS_AQ[k], C=CADERNO_TXT[k]||{};
+   if(E.e!==etapaAnt){etapaAnt=E.e; nova(); toc.push({t:'Etapa '+ETAPAS_AQ.find(x=>x[0]===E.e)[1],p:doc.getNumberOfPages(),et:1});
+    doc.setFillColor(...COR); doc.rect(M,y,W,14,'F'); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(15);
+    doc.text(T('Etapa '+ETAPAS_AQ.find(x=>x[0]===E.e)[1]),M+4,y+9.5); y+=20;
+    const intro={inicial:'Uníssono, som sustentado e o acorde da tônica: a base da afinação em grupo.',basico:'Duas vozes, bordão e os primeiros acordes: o grupo começa a ouvir harmonia.',inter:'Tétrades, cadência II–V–I e dominantes secundários: a harmonia da música popular.',avanc:'Substituições, diminutos, acordes invertidos e o ciclo das quintas: harmonia avançada e preparação para a improvisação.'}[E.e];
+    texto(intro,{est:'italic',depois:5});}
+   else{cabe(modo==='prof'&&a.ids.length>4?(BASE-M)*0.6:90); y+=6;}
+   toc.push({t:E.n,p:doc.getNumberOfPages()});
+   texto(E.n,{tam:14,est:'bold',cor:COR,depois:1});
+   texto(a.K.nome+' (som real) · '+(E.tipo==='coral'?'acordes: '+a.chords.map(c=>c.nome).join(' - '):'em uníssono')+(modo!=='prof'&&id&&a.kp[id]&&a.kp[id].f!==a.K.f?' · sua parte escrita em '+nomeKey(a.kp[id]):''),{tam:9,cor:[110,110,110],depois:3});
+   if(C.obj)texto('Objetivo: '+C.obj,{depois:1.5});
+   if(C.ouvir)texto('O que ouvir: '+C.ouvir,{depois:1.5});
+   if(C.passos){texto('Como fazer:',{est:'bold',depois:0.5}); C.passos.forEach((p,i)=>texto((i+1)+'. '+p,{rec:4,depois:0.5})); y+=1.5;}
+   if(modo==='prof'&&C.var)texto('Variação: '+C.var,{depois:1.5});
+   if(modo==='prof'&&a.avisos.length)texto('Repare: '+a.avisos.join(' '),{tam:9,cor:[150,60,30],depois:1.5});
+   /* partitura */
+   const ids=modo==='prof'?a.ids:vistaIds(a,id).filter(i=>a.ids.includes(i));
+   if(!ids.length){texto('(Seu instrumento não participa deste exercício.)',{est:'italic'});continue;}
+   tmp.innerHTML='<div></div>';
+   const mpl=ids.length>1?(ids.length>6?3:4):4;
+   ABCJS.renderAbc(tmp.firstChild,latin(geraABC(a,ids,mpl,{titulo:false,acordes:true})),{staffwidth:720,paddingleft:10,paddingright:10,add_classes:true,format:FONTES});
+   const svg=tmp.querySelector('svg'); if(!svg)continue;
+   svg.querySelectorAll('text,tspan').forEach(n=>{if(n.childNodes.length===1&&n.firstChild.nodeType===3)n.firstChild.nodeValue=latin(n.firstChild.nodeValue);});
+   const vb=svg.viewBox&&svg.viewBox.baseVal, r=svg.getBoundingClientRect();
+   const wpx=(vb&&vb.width)||parseFloat(svg.getAttribute('width'))||r.width, hpx=(vb&&vb.height)||parseFloat(svg.getAttribute('height'))||r.height;
+   if(!(vb&&vb.width))svg.setAttribute('viewBox','0 0 '+wpx+' '+hpx);
+   const trocas=[]; svg.querySelectorAll('path[data-name="8"],g[data-name="tempo"]').forEach(e=>{try{const b=e.getBBox();trocas.push({b,t:e.getAttribute('data-name')==='tempo'?'semínima = '+a.bpm:'8'});e.remove();}catch(x){}});
+   const faixas=[];
+   for(let L=0,vazio=0;L<300&&vazio<4;L++){const els=svg.querySelectorAll('.abcjs-l'+L); if(!els.length){vazio++;continue;} vazio=0;
+    let y0=1e9,y1=-1e9; els.forEach(e=>{try{const b=e.getBBox();if(b.width||b.height){y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.height);}}catch(x){}});
+    if(y1>y0)faixas.push([y0-6,y1+8]);}
+   if(!faixas.length)faixas.push([0,hpx]);
+   faixas[0][0]=0; faixas[faixas.length-1][1]=Math.min(hpx,faixas[faixas.length-1][1]+6);
+   const maior=Math.max(...faixas.map(([p,q])=>q-p)), k2=Math.min(W/wpx,(BASE-M-6)/maior), X=M+(W-wpx*k2)/2;
+   /* blocos de sistemas que cabem na página, a partir de onde está o texto */
+   let i=0;
+   while(i<faixas.length){
+    if(y+(faixas[i][1]-faixas[i][0])*k2>BASE)nova();
+    const y0=faixas[i][0]; let j=i; while(j+1<faixas.length&&y+(faixas[j+1][1]-y0)*k2<=BASE)j++;
+    const y1=faixas[j][1], top=y;
+    doc.saveGraphicsState(); doc.rect(M,top,W,(y1-y0)*k2,null); doc.clip(); doc.discardPath();
+    await S2P(svg,doc,{x:X,y:top-y0*k2,width:wpx*k2,height:hpx*k2});
+    doc.restoreGraphicsState(); doc.setTextColor(0,0,0);
+    trocas.filter(({b})=>b.y>=y0&&b.y<y1).forEach(({b,t})=>{const yy=top+(b.y-y0+b.height)*k2, x=X+b.x*k2;
+     doc.setFont('times','bold'); if(t==='8'){doc.setFontSize(Math.max(6,b.height*k2*2.6));doc.text('8',x,yy);}else{doc.setFontSize(10);doc.text(T(t),x,yy);}});
+    y=top+(y1-y0)*k2+3; i=j+1;}}
+  /* glossário */
+  if(modo==='prof'){nova(); toc.push({t:'Glossário',p:doc.getNumberOfPages(),et:1});
+   texto('Glossário',{tam:18,est:'bold',cor:COR,depois:4});
+   CADERNO_GLOS.forEach(([t,d])=>{texto(t,{est:'bold',depois:0.5}); texto(d,{depois:3});});}
+  /* sumário */
+  doc.setPage(pagSum); let ys=M+4;
+  doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(...COR); doc.text(T('Sumário'),M,ys+8); ys+=18;
+  toc.forEach(({t,p,et})=>{doc.setFont('helvetica',et?'bold':'normal'); doc.setFontSize(et?11.5:10.5); doc.setTextColor(et?COR[0]:40,et?COR[1]:40,et?COR[2]:40);
+   if(et)ys+=2; doc.text(T(t),M+(et?0:5),ys); doc.text(String(p),210-M,ys,{align:'right'}); ys+=et?6.5:5.6;});
+  /* rodapé */
+  const n=doc.getNumberOfPages();
+  for(let p=2;p<=n;p++){doc.setPage(p); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120,120,120);
+   doc.text(T('Coletivos · Caderno de aquecimento'+(quem?' · '+quem:'')+(op.grupo?' · '+op.grupo:'')),M,297-M+4); doc.text(String(p),210-M,297-M+4,{align:'right'});}
+  return doc.output('arraybuffer');}
+ try{
+  const out=[], base='Caderno de aquecimento'+(op.grupo?' - '+nomeArq(op.grupo):'');
+  if(op.versao!=='aluno')out.push({nome:base+' - professor.pdf',dados:new Uint8Array(await monta('prof'))});
+  if(op.versao!=='prof'){const vs=arrs[0].a.ids.filter(i=>i!=='tc2'||!arrs[0].a.ids.includes('tc1'));
+   for(const id of vs)out.push({nome:base+' - aluno - '+nomeArq(latin(id==='tc1'?'Teclado':INST[id].nome))+'.pdf',dados:new Uint8Array(await monta('aluno',id))});}
+  return out;
+ }finally{tmp.remove();}}
+
 /* desenho de acorde de violão */
 function diagrama(nome){
  const f=FORMAS[nome]; if(!f)return '';
@@ -2424,13 +2603,38 @@ function refazAq(){
  const a=aquecimento({tipo:aq.tipo,tom,ritmo:aq.ritmo,bpm:aq.bpm,L:st.L,forma:pres});
  $('#aqResumo').textContent=TT.n+' · '+a.K.nome+' · '+(ehC?'acordes':RITMOS[aq.ritmo].n);
  $('#aqTit').textContent=TT.n; $('#aqMeta').innerHTML='<b>'+esc(a.K.nome)+'</b> (som real) · 4/4 · nível '+st.L+' · etapa '+ETAPAS_AQ.find(x=>x[0]===TT.e)[1].toLowerCase();
- palcoAq.mostra(a);
+ palcoAq.mostra(a); if(window.__cadOk)cadUI();
  const av=$('#aqAvisos'); av.hidden=!a.avisos.length; av.className='avisos'; av.innerHTML=a.avisos.length?'<p><b>Repare:</b></p><ul>'+a.avisos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';}
 $('#aqTipo').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;aq.tipo=b.dataset.t;refazAq();});
 $('#aqRitmo').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;aq.ritmo=b.dataset.r;refazAq();});
 $('#aqTom').addEventListener('change',e=>{aq.tom=e.target.value;refazAq();});
 $('#aqBpm').addEventListener('input',e=>{aq.bpm=+e.target.value;$('#aqBpmV').textContent=aq.bpm;if(palcoAq.arr)palcoAq.arr.bpm=aq.bpm;guarda.set('aq2',aq);});
 $('#aqTocar').addEventListener('click',()=>palcoAq.tocar('todos'));
+/* caderno de aquecimento */
+const cad=Object.assign({versao:'ambas',varia:false,etapas:['inicial','basico','inter','avanc'],grupo:''},guarda.get('cad',{}));
+function cadUI(){
+ const ch=(sel,attr,ops,ativo)=>$(sel).innerHTML=ops.map(([k,n])=>'<button type="button" class="chip" data-'+attr+'="'+k+'" aria-pressed="'+ativo(k)+'">'+n+'</button>').join('');
+ ch('#cadVersao','cv',[['prof','Professor (grade)'],['aluno','Aluno (partes)'],['ambas','As duas']],k=>cad.versao===k);
+ const tomA=aq.tom==='auto'?'a do grupo':KEY(aq.tom).nome;
+ ch('#cadTons','ct',[['um','Uma só ('+tomA+')'],['varia','Variando por exercício']],k=>(k==='varia')===cad.varia);
+ ch('#cadEtapas','ce',ETAPAS_AQ,k=>cad.etapas.includes(k));
+ $('#cadGrupo').value=cad.grupo;}
+$('#cadVersao').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b)return;cad.versao=b.dataset.cv;guarda.set('cad',cad);cadUI();});
+$('#cadTons').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(!b)return;cad.varia=b.dataset.ct==='varia';guarda.set('cad',cad);cadUI();});
+$('#cadEtapas').addEventListener('click',e=>{const b=e.target.closest('[data-ce]');if(!b)return;const k=b.dataset.ce;
+ cad.etapas=cad.etapas.includes(k)?cad.etapas.filter(x=>x!==k):ETAPAS_AQ.map(x=>x[0]).filter(x=>x===k||cad.etapas.includes(x));guarda.set('cad',cad);cadUI();});
+$('#cadGrupo').addEventListener('input',e=>{cad.grupo=e.target.value;guarda.set('cad',cad);});
+$('#cadBaixar').addEventListener('click',async()=>{const msg=$('#cadMsg'), bt=$('#cadBaixar');
+ if(!cad.etapas.length){msg.textContent='Escolha pelo menos uma etapa.';return;}
+ const pres=formaAtual(); if(!pres.some(i=>INST[i]&&INST[i].fam!=='perc')){msg.textContent='Inclua na formação pelo menos um instrumento ou uma voz.';return;}
+ bt.disabled=true; msg.textContent='Montando o caderno… (pode levar alguns segundos)';
+ try{const tom=aq.tom==='auto'?tomBom(pres,st.L):aq.tom;
+  const fs=await geraCaderno({forma:pres,L:st.L,bpm:aq.bpm,tom,varia:cad.varia,etapas:cad.etapas,versao:cad.versao,grupo:cad.grupo.trim()});
+  if(fs.length===1)await salva(fs[0].nome,new Blob([fs[0].dados],{type:'application/pdf'}),msg);
+  else await salva('Caderno de aquecimento'+(cad.grupo.trim()?' - '+nomeArq(cad.grupo.trim()):'')+'.zip',zip(fs),msg);}
+ catch(err){msg.textContent=err&&err.message&&err.message!=='abc'&&err.message!=='lib'?err.message:'Não foi possível montar o PDF aqui (as bibliotecas não carregaram). Tente no site do Coletivos.';}
+ finally{bt.disabled=false;}});
+window.__cadOk=true; cadUI();
 $$('[data-aqexp]').forEach(b=>b.addEventListener('click',()=>palcoAq.exporta(b.dataset.aqexp,$('#aqMsg'))));
 
 /* ============================================================
@@ -2801,7 +3005,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','acervo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={geraCaderno,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
