@@ -591,6 +591,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <p>A harmonia é funcional: cada acorde tem grau e função (tônica, subdominante, dominante); no nível 3 entram dominantes secundários (V7/…), que sempre resolvem no grau que preparam e podem vir com o seu II cadencial, o diminuto de passagem e o IVm de empréstimo modal, e a tabela da harmonia indica a escala de cada acorde para improvisar; e as notas alteradas da melodia pedem acordes alterados já no nível 2. A análise pode aparecer sob as cifras, com a cifra analítica usada no ensino de harmonia popular brasileira (CHEDIAK, Almir. <i>Harmonia &amp; Improvisação</i>, v. 1 e 2. Rio de Janeiro: Lumiar, 1986).</p>
  <p>Os arranjos seguem princípios de orquestração de Rimsky-Korsakov: a melodia em relevo, com o acompanhamento abaixo dela e um grau de dinâmica mais piano; equilíbrio entre naipes (um trompete vale por dois ou mais sopros de madeira); a sensível sem dobrar; respiração dos sopros no fim das frases; e, com coro, acompanhamento leve, sem metais dobrando as vozes e com o contrabaixo em pizzicato. RIMSKY-KORSAKOV, Nikolai. <i>Principles of Orchestration</i>. Ed. Maximilian Steinberg. Trad. Edward Agate. Berlim: Édition Russe de Musique, 1922 (domínio público, IMSLP).</p>
  <p>SILVA, Reuel Gomes da. <i>Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais</i>. 2026. DOI: <a href="https://doi.org/10.5281/zenodo.25107685">10.5281/zenodo.25107685</a>. Disponível em: <a href="https://gomesreuel.github.io/coletivos/">gomesreuel.github.io/coletivos</a>.</p>
+ <p>Flauta doce: a parte é escrita para a flauta doce soprano, na clave de sol com o 8 em cima (ela soa uma oitava acima do escrito), com a extensão confortável do instrumento; no caderno do aluno, cada exercício traz a digitação barroca de cada nota (furos desenhados e numerados, polegar entreaberto e forquilhas) e um roteiro de estudo de postura, respiração e articulação (TU e DU), a partir de P. Michelini, D. Castelo e L. Rónai, <i>A flauta doce da cabeça ao pé</i> (Rio de Janeiro: Escola de Música da UFRJ, 2024).</p>
  <h3>Autoria e licença</h3>
  <p>Concepção e autoria: Reuel Gomes da Silva. Contato: reuel.aulas@gmail.com. Código sob licença MIT; textos e materiais didáticos sob CC BY-SA 4.0. Partituras renderizadas com abcjs (licença MIT).</p>
 </div>
@@ -667,7 +668,7 @@ function parseTom(s){
 const C_=(o)=>Object.assign({tr:[0,0],fam:'corda',tim:'corda'},o);
 const INST={
  fl:C_({nome:'Flauta',curto:'Fl.',fam:'sopro',tim:'flauta',clef:'treble',prog:73,sf:'flute',gm:'0730',r:{1:[62,76],2:[60,88],3:[60,93]},cor:'var(--cSopro)'}),
- doce:C_({nome:'Flauta doce',curto:'Fl. d.',fam:'doce',tim:'doce',clef:'treble',prog:74,sf:'recorder',gm:'0740',tr:[-7,-12],r:{1:[62,74],2:[60,84],3:[60,86]},cor:'var(--cSala)'}),
+ doce:C_({nome:'Flauta doce soprano',curto:'Fl. d.',fam:'doce',tim:'doce',clef:'treble+8',prog:74,sf:'recorder',gm:'0740',tr:[-7,-12],r:{1:[62,74],2:[60,81],3:[60,84]},cor:'var(--cSala)'}),
  cl:C_({nome:'Clarinete em Si♭',curto:'Cl.',fam:'sopro',tim:'clarinete',clef:'treble',prog:71,sf:'clarinet',gm:'0710',tr:[1,2],r:{1:[52,70],2:[52,81],3:[52,86]},cor:'var(--cSopro)'}),
  sax:C_({nome:'Sax alto em Mi♭',curto:'Sax',fam:'sopro',tim:'metal',clef:'treble',prog:65,sf:'alto_sax',gm:'0650',tr:[5,9],r:{1:[62,74],2:[58,86],3:[58,89]},cor:'var(--cSopro)'}),
  tpt:C_({nome:'Trompete em Si♭',curto:'Tpt.',fam:'sopro',tim:'metal',clef:'treble',prog:56,sf:'trumpet',gm:'0560',tr:[1,2],r:{1:[60,72],2:[58,77],3:[55,81]},cor:'var(--cSopro)'}),
@@ -1596,10 +1597,12 @@ function aquecimento(op){
  /* nenhuma voz abaixo da corda mais grave do instrumento: num naipe de um só instrumento
     (quatro violinos, três contrabaixos…) a voz grave sobe uma oitava inteira, se couber,
     ou só as notas que o instrumento não alcança */
- pres.forEach(id=>{const I=INST[id]; if(!I.soltas)return; const tr=I.tr?I.tr[1]:0, piso=I.soltas[0]-tr;
+ pres.forEach(id=>{const I=INST[id]; const doce=I.fam==='doce'; if(!I.soltas&&!doce)return; const tr=I.tr?I.tr[1]:0, piso=(I.soltas?I.soltas[0]:I.r[3][0])-tr;
+  /* a flauta doce também tem teto: acima do dó superagudo, a nota desce uma oitava */
+  if(doce){const teto=I.r[3][1]-tr; lin[id]=lin[id].map(e=>{if(e.rest||e.midi==null||e.midi<=teto)return e; const x={...e}; while(x.midi>teto){x.midi-=12;x.d-=7;} return x;});}
   const ns=lin[id].filter(e=>!e.rest&&e.midi!=null); if(!ns.length)return;
   const mn=Math.min(...ns.map(e=>Math.min(e.midi,...(e.ac||[]).map(n=>n.midi)))); if(mn>=piso)return;
-  const teto=(I.r&&I.r[3]?I.r[3][1]:200)-tr, mx=Math.max(...ns.map(e=>e.midi)), oit=Math.ceil((piso-mn)/12), tudo=mx+12*oit<=teto+2;
+  const teto=(I.r&&I.r[3]?I.r[3][1]:200)-tr, mx=Math.max(...ns.map(e=>e.midi)), oit=Math.ceil((piso-mn)/12), tudo=mx+12*oit<=teto+(doce?0:2);
   const sobe=n=>{let x={...n}; if(tudo){x.midi+=12*oit;x.d+=7*oit;} else while(x.midi<piso){x.midi+=12;x.d+=7;} return x;};
   lin[id]=lin[id].map(e=>{if(e.rest||e.midi==null)return e; const x=sobe(e); if(e.ac)x.ac=e.ac.map(sobe); return x;});});
  const total=Math.max(...pres.map(i=>{const u=lin[i][lin[i].length-1];return u?u.s+u.dur:0;}),16);
@@ -1693,7 +1696,7 @@ function geraABC(a,ids,MPL,op={}){
 const TIPO={24:['whole',1],16:['whole',0],12:['half',1],8:['half',0],6:['quarter',1],4:['quarter',0],3:['eighth',1],2:['eighth',0],1:['16th',0]};
 const xe=s=>esc(s);
 function clefXML(I){if(I.clef==='perc')return '<clef><sign>percussion</sign></clef>';
- const m={treble:['G',2,0],'treble-8':['G',2,-1],alto:['C',3,0],bass:['F',4,0]}[I.clef];
+ const m={treble:['G',2,0],'treble+8':['G',2,1],'treble-8':['G',2,-1],alto:['C',3,0],bass:['F',4,0]}[I.clef];
  return '<clef><sign>'+m[0]+'</sign><line>'+m[1]+'</line>'+(m[2]?'<clef-octave-change>'+m[2]+'</clef-octave-change>':'')+'</clef>';}
 function transpXML(tr){if(!tr[0]&&!tr[1])return '';const oc=Math.trunc(tr[0]/7),dd=tr[0]-7*oc,cs=tr[1]-12*oc;
  return '<transpose><diatonic>'+(-dd)+'</diatonic><chromatic>'+(-cs)+'</chromatic>'+(oc?'<octave-change>'+(-oc)+'</octave-change>':'')+'</transpose>';}
@@ -2122,6 +2125,43 @@ function comDedilhado(a,id){const bc=baseCorda(id); if(!DED_CORDAS[bc]||!a.parts
  return Object.assign({},a,{parts});}
 /* o quadro do braço: as cordas, o capotraste e as notas do exercício com o dedo de cada uma */
 const NOME_CORDAS={vl1:['Sol','Ré','Lá','Mi'],vl2:['Sol','Ré','Lá','Mi'],va:['Dó','Sol','Ré','Lá'],vc:['Dó','Sol','Ré','Lá'],cb:['Mi','Lá','Ré','Sol']};
+/* Flauta doce soprano: digitação barroca, pela altura escrita (a soprano soa uma oitava acima).
+   Furos: 0 = polegar (atrás); 1, 2, 3 = mão esquerda; 4, 5, 6, 7 = mão direita (6 e 7 são furos duplos).
+   1 = fechado, 0 = aberto, .5 = meio aberto (polegar entreaberto ou só um dos furos duplos).
+   Fonte: P. Michelini, D. Castelo e L. Rónai, A flauta doce da cabeça ao pé (UFRJ, 2024), cap. 14.2. */
+const DIG_DOCE={60:[1,1,1,1,1,1,1,1],61:[1,1,1,1,1,1,1,.5],62:[1,1,1,1,1,1,1,0],63:[1,1,1,1,1,1,.5,0],64:[1,1,1,1,1,1,0,0],
+ 65:[1,1,1,1,1,0,1,1],66:[1,1,1,1,0,1,1,0],67:[1,1,1,1,0,0,0,0],68:[1,1,1,0,1,1,1,0],69:[1,1,1,0,0,0,0,0],70:[1,1,0,1,1,0,0,0],
+ 71:[1,1,0,0,0,0,0,0],72:[1,0,1,0,0,0,0,0],73:[0,1,1,0,0,0,0,0],74:[0,0,1,0,0,0,0,0],75:[0,0,1,1,1,1,1,0],
+ 76:[.5,1,1,1,1,1,0,0],77:[.5,1,1,1,1,0,1,0],78:[.5,1,1,1,0,1,0,0],79:[.5,1,1,1,0,0,0,0],80:[.5,1,1,0,1,0,0,0],81:[.5,1,1,0,0,0,0,0],
+ 82:[.5,1,1,0,1,1,1,0],83:[.5,1,1,0,1,1,0,0],84:[.5,1,0,0,1,1,0,0]};
+function baseDoce(id){if(!id||!INST[id])return false; return id==='doce'||INST[id].base==='doce';}
+const numsDoce=d=>d.map((v,i)=>v===1?String(i):v===.5?(i===0?'Ø':i+'½'):null).filter(Boolean).join(' ');
+/* forquilha: um furo aberto entre furos fechados da mesma flauta (a "garfada" da digitação barroca) */
+const FORQ_DOCE=new Set([65,66,68,70,77,78,80]); const forquilha=(d,m)=>FORQ_DOCE.has(m);
+function notasDoce(aD,id){const u=new Map();
+ aD.parts[id].forEach(m=>m.forEach(e=>{if(e.rest||e.pc||e.cont||e.midi==null)return; if(!u.has(e.midi))u.set(e.midi,{midi:e.midi,nome:PT[lOf(e.d)]+({'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'}[accOf(e)]||''),oit:oOf(e.d)});}));
+ return [...u.values()].sort((a,b)=>a.midi-b.midi);}
+/* uma flautinha desenhada: o polegar ao lado do 1.º furo, a linha entre as mãos e os furos duplos 6 e 7 */
+function desenhaFlautinha(doc,x,y,d,COR){const r=1.45, dy=3.35, T=(cx,cy,v,rr)=>{doc.setDrawColor(40,40,40);doc.setLineWidth(0.25);
+  if(v===1){doc.setFillColor(...COR);doc.circle(cx,cy,rr,'FD');} else {doc.setFillColor(255,255,255);doc.circle(cx,cy,rr,'FD'); if(v===.5){doc.setFillColor(...COR);doc.rect(cx-rr,cy,rr*2,rr,'F');doc.circle(cx,cy,rr,'S');}}};
+ T(x-3.4,y,d[0],r); T(x,y,d[1],r); T(x,y+dy,d[2],r); T(x,y+2*dy,d[3],r);
+ doc.setDrawColor(120,120,120); doc.setLineWidth(0.3); doc.line(x-2.6,y+2.5*dy,x+2.6,y+2.5*dy);
+ T(x,y+3*dy,d[4],r); T(x,y+4*dy,d[5],r);
+ const par=(cy,v)=>{const a=v===0?0:1, b=v===1?1:0; T(x-1.1,cy,a,0.95); T(x+1.25,cy,b,0.7);};
+ par(y+5*dy,d[6]); par(y+5.9*dy,d[7]);
+ return 5.9*dy+r;}
+function desenhaDigitacoes(doc,x,y,larg,notas,T,COR,cabe,nova){
+ const cw=15.5, porLinha=Math.max(1,Math.floor(larg/cw)); let yy=y;
+ for(let i=0;i<notas.length;i+=porLinha){const lin=notas.slice(i,i+porLinha), h=34;
+  if(cabe&&yy+h>297-16-6){nova(); yy=16+4;}
+  lin.forEach((q,k)=>{const cx=x+k*cw+cw/2, d=DIG_DOCE[q.midi];
+   if(!d){doc.setFont('helvetica','italic');doc.setFontSize(7);doc.setTextColor(150,60,30);doc.text(T('ver tabela'),cx,yy+10,{align:'center'});}
+   else{desenhaFlautinha(doc,cx+1,yy+2,d,COR);
+    if(forquilha(d,q.midi)){doc.setFont('helvetica','italic');doc.setFontSize(5.6);doc.setTextColor(120,120,120);doc.text(T('forquilha'),cx,yy-0.8,{align:'center'});}}
+   doc.setFont('helvetica','bold');doc.setFontSize(7.8);doc.setTextColor(40,40,40);doc.text(T(q.nome+' '+(q.midi<=66?'grave':q.midi<=75?'médio':q.midi<=81?'agudo':'superagudo')),cx,yy+26,{align:'center'});
+   if(d){doc.setFont('helvetica','normal');doc.setFontSize(6.2);doc.setTextColor(90,90,90);doc.text(T(numsDoce(d)),cx,yy+29.4,{align:'center',maxWidth:cw-0.6});}});
+  yy+=h;}
+ return yy;}
 function usosBraco(aD,id){const u=new Map();
  aD.parts[id].forEach(m=>m.forEach(e=>{if(e.ded==null||!e.dc)return; const k=e.dc.c+'_'+e.dc.semi; if(u.has(k)){const q=u.get(k); if(!q.fs.includes(e.ded))q.fs.push(e.ded); return;} u.set(k,{fs:[e.ded],c:e.dc.c,semi:e.dc.semi,f:e.ded,nome:e.dc.nome,oit:e.dc.oit,ton:e.dc.ton,p:e.dc.p});}));
  return [...u.values()];}
@@ -2226,6 +2266,7 @@ async function geraCaderno(op){
     ({diat:'O dedilhado segue a regra da ferramenta Autônomos: na primeira posição, cada dedo toca uma nota da escala a partir da corda solta, e a corda solta é preferida ao 4.º dedo.',
       kummer:'O dedilhado segue a regra da ferramenta Autônomos, a partir de F. A. Kummer (Método de violoncelo, op. 60): na primeira posição, um semitom por dedo, com 1-2-4 ou 1-3-4; a nota meio tom acima da corda solta é tocada com o 1.º dedo recuado.',
       simandl:'O dedilhado segue a regra da ferramenta Autônomos, a partir do sistema de F. Simandl: 1-2-4, com um semitom entre cada dedo; a nota meio tom acima da corda solta é tocada com o 1.º dedo na meia posição.'})[DED_CORDAS[baseCorda(id)]]+' É uma possibilidade de estudo, não regra única: o professor pode trocar o que achar melhor.']:[]),
+   ...(baseDoce(id)?['Sua flauta doce soprano soa uma oitava acima do que está escrito: por isso a clave de sol traz um 8 em cima. Os quadros de digitação de cada exercício mostram, no sistema barroco, como fechar os furos de cada nota.']:[]),
    'Antes de tocar, leia o objetivo e o que ouvir. Durante o exercício, escute o grupo: a sua nota faz parte de um acorde ou de uma escala de todos.',
    'Estude sozinho devagar, com metrônomo, e leve as dúvidas para o ensaio.'].forEach(p=>texto(p,{depois:3}));
   if(modo!=='prof'&&id&&DED_CORDAS[baseCorda(id)]){
@@ -2240,6 +2281,18 @@ async function geraCaderno(op){
    if(todas.size){texto('Todas as notas deste caderno no seu braço',{tam:13,est:'bold',cor:COR,antes:4,depois:1});
     texto('Antes de começar, localize cada nota no instrumento: a cor é a corda e o número é o dedo. Os quadros de cada exercício mostram só as notas daquele exercício.',{tam:9.5,depois:2});
     cabe(8+3*14+12); y+=2; y+=desenhaBraco(doc,M,y,W,id,[...todas.values()],T)+3;}}
+  else if(modo!=='prof'&&id&&baseDoce(id)){
+   /* como estudar: a partir de A flauta doce da cabeça ao pé (Michelini, Castelo e Rónai, 2024) */
+   texto('Como estudar cada exercício',{tam:13,est:'bold',cor:COR,antes:3,depois:2});
+   ['Postura: corpo solto, a flauta apoiada no lábio inferior e no polegar direito; feche os furos com a polpa dos dedos, não com a ponta.',
+    'Respiração baixa: o ar entra sem levantar os ombros e sai constante, como num sopro morno. Na flauta doce, soprar mais sobe a afinação e soprar menos abaixa: mantenha o sopro estável.',
+    'Articulação: comece cada nota com a sílaba TU (mais clara) ou DU (mais suave). Primeiro fale a sílaba, fora da flauta; depois teste em notas repetidas; por fim, aplique no exercício.',
+    'Dedos: antes de tocar, faça a digitação em silêncio, olhando os quadros; nas forquilhas e no polegar entreaberto (Ø), vá devagar.',
+    'Toque com o grupo, ouvindo se a sua nota está afinada com as outras vozes.'].forEach((p,i)=>texto((i+1)+'. '+p,{rec:4,depois:1}));
+   const todasD=new Map(); arrs.forEach(({a:ax})=>{if(!ax.ids.includes(id))return; notasDoce(ax,id).forEach(q=>todasD.set(q.midi,q));});
+   if(todasD.size){texto('Todas as notas deste caderno na sua flauta',{tam:13,est:'bold',cor:COR,antes:4,depois:1});
+    texto('Digitações do sistema barroco, conforme P. Michelini, D. Castelo e L. Rónai, A flauta doce da cabeça ao pé (Escola de Música da UFRJ, 2024). Algumas flautas pedem pequenos ajustes: confira a afinação de cada nota na sua.',{tam:9.5,depois:3});
+    y=desenhaDigitacoes(doc,M,y,W,[...todasD.values()].sort((p,q)=>p.midi-q.midi),T,COR,cabe,nova)+3;}}
   /* exercícios */
   let etapaAnt=null;
   for(const {k,a} of arrs){
@@ -2274,6 +2327,12 @@ async function geraCaderno(op){
      y+=6;
      const hh=desenhaBraco(doc,M,y,W,id,us,T);
      y+=hh+3;}}
+   if(modo!=='prof'&&baseDoce(id)&&a.parts[id]){const ns=notasDoce(a,id);
+    if(ns.length){cabe(6+34+4);
+     doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...COR);doc.text(T('Digitação'),M,y+3);
+     doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(110,110,110);
+     doc.text(T('Sistema barroco. Furo cheio: fechado; vazio: aberto; meio cheio: entreaberto (Ø é o polegar entreaberto, no registro agudo). Embaixo, os números dos furos: 0 é o polegar; 1 a 3, a mão esquerda; 4 a 7, a mão direita.'),M+18,y+3,{maxWidth:W-18});
+     y+=8; y=desenhaDigitacoes(doc,M,y,W,ns,T,COR,cabe,nova)+2;}}
    ABCJS.renderAbc(tmp.firstChild,latin(geraABC(aD,ids,mpl,{titulo:false,acordes:true})),{staffwidth:1050,paddingleft:10,paddingright:10,add_classes:true,format:FONTES});
    const svg=tmp.querySelector('svg'); if(!svg)continue;
    svg.querySelectorAll('text,tspan').forEach(n=>{if(n.childNodes.length===1&&n.firstChild.nodeType===3)n.firstChild.nodeValue=latin(n.firstChild.nodeValue);});
@@ -3198,7 +3257,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','acervo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
