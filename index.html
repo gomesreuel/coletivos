@@ -309,19 +309,21 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
   <label class="campo"><span>Andamento: <b id="aqBpmV">72</b> por minuto</span><input type="range" id="aqBpm" min="40" max="132" step="2" value="72"></label>
   <p class="dica">A formação e o nível são os mesmos da aba Arranjo. Cada instrumento transpositor recebe a parte já escrita no seu tom.</p>
   </div></details>
-  <details class="ajustes" id="cadBox"><summary><span>Caderno de aquecimento (PDF)</span><b>Montar</b></summary><div class="lado" style="gap:12px;padding-top:12px">
+  <details class="ajustes" id="cadBox" open style="border:2px solid var(--accent);border-radius:14px;padding:10px 12px"><summary><span>📘 Caderno de aquecimento (PDF)</span><b>Montar</b></summary><div class="lado" style="gap:12px;padding-top:12px">
+   <h3 style="margin:0;font-size:17px;color:var(--accent)">📘 Caderno de aquecimento (PDF)</h3>
    <p class="dica">Uma apostila com os exercícios das etapas escolhidas, na formação e no nível do grupo: capa, sumário, orientações, objetivo, o que ouvir, como fazer e a partitura de cada exercício. Na versão do aluno, cada um recebe a grade completa com a sua parte marcada em amarelo; nas cordas, também o dedilhado, as arcadas, as notas na cor de cada corda e o quadro do braço, como no Autônomos.</p>
    <label class="campo"><span>Nome do grupo (vai na capa)</span><input type="text" id="cadGrupo" placeholder="Ex.: Orquestra Jovem da escola" style="font:inherit;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
    <div class="campo"><span>Versão</span><div class="chips" id="cadVersao"></div></div>
    <div class="campo"><span>Tonalidade</span><div class="chips" id="cadTons"></div></div>
    <div class="campo"><span>Etapas</span><div class="chips" id="cadEtapas"></div></div>
+   <p class="dica" id="cadResumo" style="background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:9px 11px;margin:0"></p>
    <button class="btn uru" type="button" id="cadBaixar">Baixar o caderno</button>
    <p class="msg" id="cadMsg" aria-live="polite"></p>
   </div></details>
  </div></aside>
  <div class="lado">
   <div class="cabArr"><div><h2 id="aqTit">Escala em uníssono</h2><p class="meta" id="aqMeta"></p></div>
-   <div class="acoes"><button class="btn uru" id="aqTocar" type="button"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg><span>Tocar</span></button></div></div>
+   <div class="acoes"><button class="btn sec" id="cadAtalho2" type="button">📘 Caderno (PDF)</button><button class="btn uru" id="aqTocar" type="button"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg><span>Tocar</span></button></div></div>
   <div class="ver rolar" id="aqVer" role="group" aria-label="Ver grade ou parte"></div>
   <div class="papel" id="aqPapel"></div>
   <div class="avisos" id="aqAvisos" hidden></div>
@@ -331,6 +333,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
    <button class="btn sec" type="button" data-aqexp="html">PDF para imprimir: grade e partes</button>
    <button class="btn sec" type="button" data-aqexp="pdfvista">PDF só desta vista</button>
    <button class="btn sec" type="button" data-aqexp="abc">Copiar ABC</button>
+   <button class="btn uru" type="button" id="cadAtalho">📘 Caderno de aquecimento (PDF)</button>
   </div>
   <p class="msg" id="aqMsg" aria-live="polite"></p>
  </div>
@@ -2770,7 +2773,21 @@ function cadUI(){
  const tomA=aq.tom==='auto'?'a do grupo':KEY(aq.tom).nome;
  ch('#cadTons','ct',[['um','Uma só ('+tomA+')'],['varia','Variando por exercício']],k=>(k==='varia')===cad.varia);
  ch('#cadEtapas','ce',ETAPAS_AQ,k=>cad.etapas.includes(k));
- $('#cadGrupo').value=cad.grupo;}
+ $('#cadGrupo').value=cad.grupo;
+ cadResumo();}
+/* o resumo do que será montado: acompanha cada ajuste da formação, do nível, do tom e do andamento */
+function cadResumo(){const el=$('#cadResumo'); if(!el)return;
+ try{const pres=formaAtual().filter(i=>INST[i]&&INST[i].fam!=='perc'); if(!pres.length){el.textContent='Inclua na formação pelo menos um instrumento ou uma voz.';return;}
+  const nomes=pres.filter(i=>i!=='tc2').map(i=>i==='tc1'?'Teclado':INST[i].nome);
+  const tom=cad.varia?'tonalidades variando entre as mais confortáveis para o grupo':(aq.tom==='auto'?KEY(tomBom(pres,st.L)).nome+' (a do grupo)':KEY(aq.tom).nome);
+  const nEx=Object.keys(TIPOS_AQ).filter(k=>cad.etapas.includes(TIPOS_AQ[k].e)).length;
+  const nAl=nomes.length, arq=(cad.versao!=='aluno'?1:0)+(cad.versao!=='prof'?nAl:0);
+  const cordas=pres.some(i=>baseCorda(i));
+  el.innerHTML='<b>Vai sair assim:</b> '+esc(nomes.join(', '))+' · nível '+st.L+' · '+esc(tom)+' · '+aq.bpm+' por minuto · '+nEx+' exercício'+(nEx===1?'':'s')+'. '+
+   (cad.versao==='prof'?'Um PDF do professor.':cad.versao==='aluno'?nAl+' PDF'+(nAl>1?'s':'')+' de aluno, um por parte.':'O PDF do professor e '+nAl+' de aluno.')+(arq>1?' Os arquivos vêm juntos num .zip.':'')+
+   (cad.versao!=='prof'&&cordas?' Nas cordas, com dedilhado, arcadas e o quadro do braço.':'')+
+   '<br><small>O caderno é montado na hora do download com a formação e o nível da aba Arranjo e com o tom e o andamento escolhidos acima: mudou alguma coisa, é só baixar de novo.</small>';}
+ catch(e){el.textContent='';}}
 $('#cadVersao').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b)return;cad.versao=b.dataset.cv;guarda.set('cad',cad);cadUI();});
 $('#cadTons').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(!b)return;cad.varia=b.dataset.ct==='varia';guarda.set('cad',cad);cadUI();});
 $('#cadEtapas').addEventListener('click',e=>{const b=e.target.closest('[data-ce]');if(!b)return;const k=b.dataset.ce;
@@ -2787,6 +2804,7 @@ $('#cadBaixar').addEventListener('click',async()=>{const msg=$('#cadMsg'), bt=$(
  catch(err){msg.textContent=err&&err.message&&err.message!=='abc'&&err.message!=='lib'?err.message:'Não foi possível montar o PDF aqui (as bibliotecas não carregaram). Tente no site do Coletivos.';}
  finally{bt.disabled=false;}});
 window.__cadOk=true; cadUI();
+['#cadAtalho','#cadAtalho2'].forEach(sel=>$(sel).addEventListener('click',()=>{const b=$('#cadBox'); b.open=true; window.scrollTo({top:b.getBoundingClientRect().top+scrollY-90,behavior:'smooth'}); setTimeout(()=>$('#cadBaixar').focus({preventScroll:true}),400);}));
 $$('[data-aqexp]').forEach(b=>b.addEventListener('click',()=>palcoAq.exporta(b.dataset.aqexp,$('#aqMsg'))));
 
 /* ============================================================
