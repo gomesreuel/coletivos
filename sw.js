@@ -2,7 +2,7 @@
    A página e os ícones ficam guardados na instalação. Os sons dos instrumentos
    vêm de bibliotecas abertas na internet: cada um que tocar uma vez também fica
    guardado. Sem internet e sem o som guardado, a página usa o som sintetizado. */
-var VERSAO = 'coletivos-2026-12-14h';
+var VERSAO = 'coletivos-2026-12-14i';
 var BASE = ['./', 'index.html', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-maskable-512.png', 'apple-touch-icon.png', 'icone.svg'];
 
 self.addEventListener('install', function (e) {

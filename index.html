@@ -316,7 +316,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
   </div></details>
   <details class="ajustes" id="cadBox" open style="border:2px solid var(--accent);border-radius:14px;padding:10px 12px"><summary><span>📘 Caderno de aquecimento (PDF)</span><b>Montar</b></summary><div class="lado" style="gap:12px;padding-top:12px">
    <h3 style="margin:0;font-size:17px;color:var(--accent)">📘 Caderno de aquecimento (PDF)</h3>
-   <p class="dica">Uma apostila com os exercícios das etapas escolhidas, na formação e no nível do grupo: capa, sumário, orientações, objetivo, o que ouvir, como fazer e a partitura de cada exercício. Na versão do aluno, cada um recebe a grade completa com a sua parte marcada em amarelo; nas cordas, também o dedilhado, as arcadas, as notas na cor de cada corda e o quadro do braço, como no Autônomos.</p>
+   <p class="dica">Uma apostila com os exercícios das etapas escolhidas, na formação e no nível do grupo: capa, sumário, orientações, objetivo, o que ouvir, como fazer e a partitura de cada exercício. Na versão do aluno, cada um recebe a grade completa com as notas da sua parte coloridas; nas cordas, na cor de cada corda, com o dedilhado, as arcadas e o quadro do braço, como no Autônomos; na flauta doce, com a digitação de cada nota.</p>
    <label class="campo"><span>Nome do grupo (vai na capa)</span><input type="text" id="cadGrupo" placeholder="Ex.: Orquestra Jovem da escola" style="font:inherit;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
    <div class="campo"><span>Versão</span><div class="chips" id="cadVersao"></div></div>
    <div class="campo"><span>Tonalidade</span><div class="chips" id="cadTons"></div></div>
@@ -2251,7 +2251,7 @@ async function geraCaderno(op){
   doc.setFillColor(...COR); doc.rect(0,0,210,297,'F');
   doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(30); doc.text(T('Caderno de aquecimento'),M,90);
   doc.setFontSize(15); doc.setFont('helvetica','normal');
-  doc.text(T(modo==='prof'?'Versão do professor: grade e orientações':'Versão do aluno'+(quem?': '+quem+' (parte marcada em amarelo)':'')),M,102);
+  doc.text(T(modo==='prof'?'Versão do professor: grade e orientações':'Versão do aluno'+(quem?': '+quem+' (sua parte em cores)':'')),M,102);
   if(op.grupo){doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(doc.splitTextToSize(T(op.grupo),W),M,122);}
   doc.setFont('helvetica','normal'); doc.setFontSize(11);
   const info=['Formação: '+nomeForma(arrs[0].a),'Nível '+op.L+' · '+(op.varia?'tonalidades variando: '+tons.map(t=>KEY(t).nome).join(', '):'tonalidade: '+KEY(tons[0]).nome)+' · andamento sugerido: '+op.bpm+' por minuto',exs.length+' exercícios, do '+ETAPAS_AQ.find(e=>e[0]===TIPOS_AQ[exs[0]].e)[1].toLowerCase()+' ao '+ETAPAS_AQ.find(e=>e[0]===TIPOS_AQ[exs[exs.length-1]].e)[1].toLowerCase()];
@@ -2269,7 +2269,7 @@ async function geraCaderno(op){
    'Varie o andamento: comece devagar e só acelere quando todos estiverem juntos. Repita os exercícios em outras tonalidades (o Coletivos gera cada um em qualquer tom).',
    'As partes dos instrumentos transpositores já estão escritas no tom de cada instrumento; a cifra da grade é a do som real.'].forEach(p=>texto(p,{depois:3}));
   else[
-   'Este caderno traz a grade completa de cada exercício de aquecimento do grupo, com a sua parte marcada em amarelo e já escrita no tom do seu instrumento.',
+   'Este caderno traz a grade completa de cada exercício de aquecimento do grupo. A sua parte vem com as notas coloridas'+(baseCorda(id)?', na cor da corda em que cada nota é tocada, com o dedilhado,':'')+' e já escrita no tom do seu instrumento.',
    'Acompanhe também as outras vozes: veja em que posição a sua nota está no acorde e como as vozes se movem de um acorde para o outro.',
    ...(DED_CORDAS[baseCorda(id)]?['O número sobre cada nota da sua parte é o dedo da mão esquerda: 0 é a corda solta; 1, 2, 3 e 4 são os dedos, do indicador ao mínimo. Quando a mão muda de lugar, a posição aparece escrita sobre a nota ('+({diat:'III pos.; I pos. na volta',kummer:'IV pos.; I pos. na volta',simandl:'III pos.; I pos. na volta'})[DED_CORDAS[baseCorda(id)]]+').',
     ({diat:'O dedilhado segue a regra da ferramenta Autônomos: na primeira posição, cada dedo toca uma nota da escala a partir da corda solta, e a corda solta é preferida ao 4.º dedo.',
@@ -2358,15 +2358,9 @@ async function geraCaderno(op){
      svg.querySelectorAll('.abcjs-annotation.abcjs-v'+v).forEach(t=>{if(!/^[0-4]$/.test((t.textContent||'').trim()))return;
       try{const b=t.getBBox(),L=(t.getAttribute('class').match(/abcjs-l(\d+)/)||[])[1],cx=b.x+b.width/2; let best=null,dd=1e9;
        pos.forEach(p=>{if(p.L===L&&Math.abs(p.x-cx)<dd){dd=Math.abs(p.x-cx);best=p;}}); if(best){t.setAttribute('fill',best.c);t.querySelectorAll('tspan').forEach(z=>z.setAttribute('fill',best.c));t.setAttribute('font-weight','bold');}}catch(x){}});}}
-   /* a parte do aluno marcada como marca-texto amarelo */
-   if(marca.length){const NS='http://www.w3.org/2000/svg';
-    for(let L=0,vazio=0;L<300&&vazio<4;L++){let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9;
-     marca.forEach(v=>svg.querySelectorAll('.abcjs-staff.abcjs-l'+L+'.abcjs-v'+v).forEach(e=>{try{const b=e.getBBox();y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.height);x0=Math.min(x0,b.x);x1=Math.max(x1,b.x+b.width);}catch(x){}}));
-     if(y1<y0){vazio++;continue;} vazio=0;
-     const r=document.createElementNS(NS,'rect');
-     r.setAttribute('x',x0-4);r.setAttribute('y',y0-11);r.setAttribute('width',x1-x0+8);r.setAttribute('height',y1-y0+22);r.setAttribute('rx',4);
-     r.setAttribute('fill','#ffe94d');r.setAttribute('fill-opacity','0.2');r.setAttribute('stroke','none');r.setAttribute('stroke-width','0');r.style.stroke='none';
-     svg.insertBefore(r,svg.firstChild);}}
+   /* nos outros instrumentos (sopros, vozes, flauta doce, teclado, violão), as notas da parte do aluno vêm na cor do caderno */
+   if(marca.length&&!(aD!==a&&NOME_CORDAS[baseCorda(id)])){const c='#0f5e63';
+    marca.forEach(v=>svg.querySelectorAll('.abcjs-note.abcjs-v'+v).forEach(el=>{el.setAttribute('fill',c); el.querySelectorAll('path,ellipse,circle').forEach(p=>{p.setAttribute('fill',c); if(p.getAttribute('stroke')&&p.getAttribute('stroke')!=='none')p.setAttribute('stroke',c);});}));}
    const trocas=[]; svg.querySelectorAll('path[data-name="8"],g[data-name="tempo"]').forEach(e=>{try{const b=e.getBBox();trocas.push({b,t:e.getAttribute('data-name')==='tempo'?'semínima = '+a.bpm:'8'});e.remove();}catch(x){}});
    const faixas=[];
    for(let L=0,vazio=0;L<300&&vazio<4;L++){const els=svg.querySelectorAll('.abcjs-l'+L); if(!els.length){vazio++;continue;} vazio=0;
