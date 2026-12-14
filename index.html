@@ -310,7 +310,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
   <p class="dica">A formação e o nível são os mesmos da aba Arranjo. Cada instrumento transpositor recebe a parte já escrita no seu tom.</p>
   </div></details>
   <details class="ajustes" id="cadBox"><summary><span>Caderno de aquecimento (PDF)</span><b>Montar</b></summary><div class="lado" style="gap:12px;padding-top:12px">
-   <p class="dica">Uma apostila com os exercícios das etapas escolhidas, na formação e no nível do grupo: capa, sumário, orientações, objetivo, o que ouvir, como fazer e a partitura de cada exercício.</p>
+   <p class="dica">Uma apostila com os exercícios das etapas escolhidas, na formação e no nível do grupo: capa, sumário, orientações, objetivo, o que ouvir, como fazer e a partitura de cada exercício. Na versão do aluno, cada um recebe a grade completa com a sua parte marcada em amarelo; nas cordas, também o dedilhado, as arcadas, as notas na cor de cada corda e o quadro do braço, como no Autônomos.</p>
    <label class="campo"><span>Nome do grupo (vai na capa)</span><input type="text" id="cadGrupo" placeholder="Ex.: Orquestra Jovem da escola" style="font:inherit;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
    <div class="campo"><span>Versão</span><div class="chips" id="cadVersao"></div></div>
    <div class="campo"><span>Tonalidade</span><div class="chips" id="cadTons"></div></div>
@@ -1606,7 +1606,7 @@ function abcCompasso(evs,sig,P,acs,modo,extra){
    if(out&&!junta)out+=' ';
    const ac=(pc===0&&extra&&extra.ini?extra.ini:'')+(pc===nP-1&&extra&&extra.fim?extra.fim:'')+((k===0&&acs&&acs[s]!=null)?'"'+acs[s]+'"':''); pc++;
    const lig=(k<ps.length-1||(k===ps.length-1&&e.lig))?'-':'';
-   const dec=k===0&&!e.rest?(e.txt?'"^'+e.txt+'"':'')+(e.dyn?'!'+e.dyn+'!':''):'';
+   const dec=k===0&&!e.rest?(e.txt?'"^'+e.txt+'"':'')+(e.pos?'"^'+e.pos+'"':'')+(e.dyn?'!'+e.dyn+'!':'')+(e.ded!=null&&!e.cont?'!'+e.ded+'!':'')+(e.arco&&!e.cont?'!'+e.arco+'!':''):'';
    if(e.rest)out+=ac+'z'+(d===1?'':d);
    else if(modo==='gt')out+=ac+dec+'B'+(d===1?'':d);
    else if(e.pc)out+=ac+dec+(e.pcs?'['+[e.pc,...e.pcs].map(p=>PERC_LETRA[p]).join('')+']':PERC_LETRA[e.pc])+(d===1?'':d);
@@ -2034,6 +2034,79 @@ const CADERNO_TXT={
   passos:['Toquem um acorde por compasso.','Sigam a voz que desce cromaticamente.','Terminem na tônica com o acorde bem afinado.'],var:'Comecem mais longe no ciclo (B7, E7, A7…) ou acelerem para dois acordes por compasso.'},
  tetrades:{obj:'Percorrer as notas de cada acorde do tom, preparando a improvisação.',ouvir:'O arpejo de quatro sons mostra o caminho seguro para o solo: as notas do acorde.',
   passos:['Toquem o arpejo de cada grau, subindo e descendo.','Digam o nome da tétrade antes de tocar (C7M, Dm7…).','Depois, sobre o coral do campo harmônico, um aluno improvisa com essas notas.'],var:'Improvisem em pergunta e resposta: um naipe toca um arpejo, outro responde com outro.'}};
+/* Dedilhado das cordas friccionadas, pelas mesmas regras da ferramenta Autônomos.
+   Violino e viola: primeira posição diatônica, um dedo para cada nota da escala
+   (o dedo é o grau a partir da corda solta); acima da 1.ª posição, 3.ª e 5.ª.
+   Violoncelo: F. A. Kummer, op. 60, §7, um semitom por dedo (1-2-4 ou 1-3-4),
+   com a meia posição e a extensão; mais acima, a 4.ª posição.
+   Contrabaixo: sistema de Simandl, 1-2-4 com um semitom entre cada dedo
+   (meia posição e 1.ª posição; mais acima, a 3.ª posição).
+   A corda solta (0) é preferida ao 4.º dedo na mesma altura. */
+const DED_CORDAS={vl1:'diat',vl2:'diat',va:'diat',vc:'kummer',cb:'simandl'};
+const ROM_POS=['','I','II','III','IV','V','VI','VII'];
+function dedoNota(id,n){const I=INST[id], so=I.soltas, tipo=DED_CORDAS[id]; if(!so||!tipo)return null;
+ const dSo=so.map(m=>{for(let d=0;d<70;d++)if(natMidi(lOf(d),oOf(d))===m)return d;return null;});
+ /* a corda: a mais aguda em que a nota está na corda solta ou acima dela */
+ let c=-1; for(let k=so.length-1;k>=0;k--)if(n.midi>=so[k]){c=k;break;} if(c<0)return null;
+ const semi=n.midi-so[c], grau=n.d-dSo[c], topo=c===so.length-1;
+ if(semi===0)return {f:0,c,p:1};
+ if(tipo==='diat'){if(grau===0)return {f:1,c,p:1}; if(grau<=4)return {f:grau,c,p:1};
+  const p=1+2*Math.ceil((grau-4)/2); return {f:grau-(p-1),c,p};}
+ if(tipo==='kummer'){const m={1:1,2:1,3:2,4:3,5:4,6:4}; if(semi<=6)return {f:m[semi],c,p:1};
+  const t={7:1,8:2,9:3,10:4,11:2,12:3}; return {f:t[semi]||3,c,p:semi<=10?4:6};}
+ if(tipo==='simandl'){const m={1:1,2:1,3:2,4:4}; if(semi<=4)return {f:m[semi],c,p:1};
+  const k=Math.floor((semi-5)/3); return {f:[1,2,4][(semi-5)%3],c,p:3+2*k};}
+ return null;}
+function comDedilhado(a,id){if(!DED_CORDAS[id]||!a.parts[id])return a;
+ let posAnt=1, arco=0;
+ const parts=Object.assign({},a.parts,{[id]:a.parts[id].map(m=>m.map(e=>{
+  if(e.rest||e.pc||e.cont)return e; const r=dedoNota(id,e); if(!r)return e;
+  const x=Object.assign({},e,{ded:r.f,arco:(arco++%2===0)?'downbow':'upbow',dc:{p:r.p,c:r.c,semi:e.midi-INST[id].soltas[r.c],nome:PT[lOf(e.d)]+({'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'}[accOf(e)]||''),oit:oOf(e.d),ton:(()=>{const kp=a.kp[id]||a.K;return lOf(e.d)===kp.l&&accOf(e)===sigAcc(kp.f)[kp.l];})()}});
+  const pos=r.f===0?posAnt:r.p; if(pos!==posAnt&&r.f!==0){x.pos=ROM_POS[pos]+' pos.';} if(r.f!==0)posAnt=pos;
+  return x;}))});
+ return Object.assign({},a,{parts});}
+/* o quadro do braço: as cordas, o capotraste e as notas do exercício com o dedo de cada uma */
+const NOME_CORDAS={vl1:['Sol','Ré','Lá','Mi'],vl2:['Sol','Ré','Lá','Mi'],va:['Dó','Sol','Ré','Lá'],vc:['Dó','Sol','Ré','Lá'],cb:['Mi','Lá','Ré','Sol']};
+function usosBraco(aD,id){const u=new Map();
+ aD.parts[id].forEach(m=>m.forEach(e=>{if(e.ded==null||!e.dc)return; const k=e.dc.c+'_'+e.dc.semi; if(!u.has(k))u.set(k,{c:e.dc.c,semi:e.dc.semi,f:e.ded,nome:e.dc.nome,oit:e.dc.oit,ton:e.dc.ton,p:e.dc.p});}));
+ return [...u.values()];}
+/* as cores das cordas, as mesmas do Autônomos */
+const COR_CORDA={'Dó':[107,79,42],'Sol':[179,38,30],'Ré':[138,101,0],'Lá':[43,95,138],'Mi':[47,107,58]};
+const HEX_CORDA={'Dó':'#6b4f2a','Sol':'#b3261e','Ré':'#8a6500','Lá':'#2b5f8a','Mi':'#2f6b3a'};
+/* o quadro do braço no modelo do Autônomos: uma linha por corda, a mais aguda em cima,
+   na cor da corda; a corda solta à esquerda e os dedos à direita, em semitons;
+   discos cheios com o dedo, o nome da nota embaixo, a tônica circulada e,
+   entre dois dedos vizinhos, o intervalo (½ ou T) */
+function desenhaBraco(doc,x,y,larg,id,usos,T){
+ const cordas=NOME_CORDAS[id], n=cordas.length, ALT=14, topo=8, X0=x+22;
+ const fing=usos.filter(q=>q.semi>0); let o1=fing.length?Math.min(...fing.map(q=>q.semi)):1, o4=fing.length?Math.max(...fing.map(q=>q.semi)):2;
+ const comp=o1>3, gap=comp?1.7:o1, span=Math.max(1,gap+(o4-o1)), Lw=Math.min(larg-30,span*16), passo=Lw/span;
+ const X=off=>off===0?X0:X0+(gap+(off-o1))*passo, R=Math.max(2.4,Math.min(3.3,passo*0.42));
+ for(let r=0;r<n;r++){const ci=n-1-r, nm=cordas[ci], cor=COR_CORDA[nm], yy=y+topo+r*ALT, qs=usos.filter(q=>q.c===ci).sort((p,q)=>p.semi-q.semi);
+  doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(...cor); doc.text(T('corda '+nm),x,yy+1.1);
+  doc.setDrawColor(...cor); doc.setLineWidth(0.35+r*0.2); doc.setGState&&doc.setGState(new doc.GState({opacity:0.5,'stroke-opacity':0.5}));
+  doc.line(X0-4,yy,X0+Lw+4,yy); doc.setGState&&doc.setGState(new doc.GState({opacity:1,'stroke-opacity':1}));
+  if(!qs.length)continue;
+  const ded=qs.filter(q=>q.semi>0);
+  if(comp&&ded.length){const xs=X(0)+R+1.2, xd=X(ded[0].semi)-R-1.2; if(xd-xs>4){doc.setDrawColor(189,181,166);doc.setLineWidth(0.3);doc.setLineDashPattern([0.8,1],0);doc.line(xs,yy,xd,yy);doc.setLineDashPattern([],0);}}
+  for(let k=1;k<ded.length;k++){const xa=X(ded[k-1].semi), xb=X(ded[k].semi), d=ded[k].semi-ded[k-1].semi; if(xb-xa<7)continue;
+   doc.setDrawColor(207,200,186); doc.setLineWidth(0.25); doc.line(xa+R+0.8,yy-R-1.3,xb-R-0.8,yy-R-1.3);
+   doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(139,130,118); doc.text(d===1?'\u00bd':d===2?'T':d+' st',(xa+xb)/2,yy-R-2.1,{align:'center'});}
+  /* mudança de posição na corda: o arco tracejado, como o "muda aqui" do Autônomos */
+  const p1=ded.filter(q=>q.p<=1), pM=ded.filter(q=>q.p>1);
+  if(p1.length&&pM.length){const xa=X(p1[p1.length-1].semi), xb=X(pM[0].semi);
+   if(xb-xa>5){doc.setDrawColor(...cor); doc.setLineWidth(0.4); doc.setLineDashPattern([1,0.8],0);
+    const ya=yy+R+1.2, dx=(xb-R*0.5)-(xa+R*0.5); doc.lines([[dx*0.25,3.2,dx*0.75,3.2,dx,0]],xa+R*0.5,ya,[1,1],'S',false);
+    doc.setLineDashPattern([],0); doc.setFont('helvetica','italic'); doc.setFontSize(6.8); doc.setTextColor(...cor);
+    doc.text(T('muda para a '+ROM_POS[pM[0].p]+' pos.'),X(qs[qs.length-1].semi)+R+2.5,yy+1,{align:'left'});}}
+  qs.forEach(q=>{const cx=X(q.semi);
+   if(q.ton){doc.setDrawColor(23,48,47); doc.setLineWidth(0.45); doc.circle(cx,yy,R+1.3,'S');}
+   doc.setDrawColor(...cor); doc.setLineWidth(0.55);
+   if(q.f===0){doc.setFillColor(255,253,248); doc.circle(cx,yy,R,'FD'); doc.setTextColor(...cor);}
+   else{doc.setFillColor(...cor); doc.circle(cx,yy,R,'FD'); doc.setTextColor(255,255,255);}
+   doc.setFont('helvetica','bold'); doc.setFontSize(R*2.6); doc.text(String(q.f),cx,yy+R*0.36,{align:'center'});
+   doc.setFont('helvetica','normal'); doc.setFontSize(6.8); doc.setTextColor(74,85,96); doc.text(T(q.nome+q.oit),cx,yy+R+(q.ton?4.2:2.9),{align:'center'});});}
+ return topo+(n-1)*ALT+R+5;}
 const CADERNO_GLOS=[
  ['Campo harmônico','os acordes formados sobre cada grau da escala. Em Dó maior: C, Dm, Em, F, G, Am, B° (tríades) ou C7M, Dm7, Em7, F7M, G7, Am7, Bm7(♭5) (tétrades).'],
  ['Tétrade','acorde de quatro sons: fundamental, terça, quinta e sétima.'],
@@ -2074,7 +2147,7 @@ async function geraCaderno(op){
   doc.setFillColor(...COR); doc.rect(0,0,210,297,'F');
   doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(30); doc.text(T('Caderno de aquecimento'),M,90);
   doc.setFontSize(15); doc.setFont('helvetica','normal');
-  doc.text(T(modo==='prof'?'Versão do professor: grade e orientações':'Versão do aluno'+(quem?': '+quem:'')),M,102);
+  doc.text(T(modo==='prof'?'Versão do professor: grade e orientações':'Versão do aluno'+(quem?': '+quem+' (parte marcada em amarelo)':'')),M,102);
   if(op.grupo){doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(doc.splitTextToSize(T(op.grupo),W),M,122);}
   doc.setFont('helvetica','normal'); doc.setFontSize(11);
   const info=['Formação: '+nomeForma(arrs[0].a),'Nível '+op.L+' · '+(op.varia?'tonalidades variando: '+tons.map(t=>KEY(t).nome).join(', '):'tonalidade: '+KEY(tons[0]).nome)+' · andamento sugerido: '+op.bpm+' por minuto',exs.length+' exercícios, do '+ETAPAS_AQ.find(e=>e[0]===TIPOS_AQ[exs[0]].e)[1].toLowerCase()+' ao '+ETAPAS_AQ.find(e=>e[0]===TIPOS_AQ[exs[exs.length-1]].e)[1].toLowerCase()];
@@ -2092,9 +2165,26 @@ async function geraCaderno(op){
    'Varie o andamento: comece devagar e só acelere quando todos estiverem juntos. Repita os exercícios em outras tonalidades (o Coletivos gera cada um em qualquer tom).',
    'As partes dos instrumentos transpositores já estão escritas no tom de cada instrumento; a cifra da grade é a do som real.'].forEach(p=>texto(p,{depois:3}));
   else[
-   'Este caderno traz a sua parte de cada exercício de aquecimento do grupo, já no tom do seu instrumento.',
+   'Este caderno traz a grade completa de cada exercício de aquecimento do grupo, com a sua parte marcada em amarelo e já escrita no tom do seu instrumento.',
+   'Acompanhe também as outras vozes: veja em que posição a sua nota está no acorde e como as vozes se movem de um acorde para o outro.',
+   ...(DED_CORDAS[id]?['O número sobre cada nota da sua parte é o dedo da mão esquerda: 0 é a corda solta; 1, 2, 3 e 4 são os dedos, do indicador ao mínimo. Quando a mão muda de lugar, a posição aparece escrita sobre a nota ('+({diat:'III pos.; I pos. na volta',kummer:'IV pos.; I pos. na volta',simandl:'III pos.; I pos. na volta'})[DED_CORDAS[id]]+').',
+    ({diat:'O dedilhado segue a regra da ferramenta Autônomos: na primeira posição, cada dedo toca uma nota da escala a partir da corda solta, e a corda solta é preferida ao 4.º dedo.',
+      kummer:'O dedilhado segue a regra da ferramenta Autônomos, a partir de F. A. Kummer (Método de violoncelo, op. 60): na primeira posição, um semitom por dedo, com 1-2-4 ou 1-3-4; a nota meio tom acima da corda solta é tocada com o 1.º dedo recuado.',
+      simandl:'O dedilhado segue a regra da ferramenta Autônomos, a partir do sistema de F. Simandl: 1-2-4, com um semitom entre cada dedo; a nota meio tom acima da corda solta é tocada com o 1.º dedo na meia posição.'})[DED_CORDAS[id]]+' É uma possibilidade de estudo, não regra única: o professor pode trocar o que achar melhor.']:[]),
    'Antes de tocar, leia o objetivo e o que ouvir. Durante o exercício, escute o grupo: a sua nota faz parte de um acorde ou de uma escala de todos.',
    'Estude sozinho devagar, com metrônomo, e leve as dúvidas para o ensaio.'].forEach(p=>texto(p,{depois:3}));
+  if(modo!=='prof'&&id&&DED_CORDAS[id]){
+   /* como estudar cada exercício: o caminho do Autônomos, do canto ao instrumento */
+   texto('Como estudar cada exercício',{tam:13,est:'bold',cor:COR,antes:3,depois:2});
+   ['Ouvir e cantar a sua linha, com o nome das notas, olhando a cor de cada corda na pauta.',
+    'Dedilhar sem arco: a mão esquerda faz o exercício em silêncio, ou em pizzicato, seguindo os números e o quadro do braço.',
+    'Tocar com o arco, primeiro devagar, seguindo as arcadas marcadas sobre as notas: o sinal em forma de mesa é arco para baixo (do talão para a ponta) e o V é arco para cima.',
+    'Tocar com o grupo, ouvindo como a sua nota se encaixa nas outras vozes.'].forEach((p,i)=>texto((i+1)+'. '+p,{rec:4,depois:1}));
+   /* o braço do caderno inteiro: todas as notas que você vai usar */
+   const todas=new Map(); arrs.forEach(({a:ax})=>{if(!ax.ids.includes(id))return; usosBraco(comDedilhado(ax,id),id).forEach(q=>{const k=q.c+'_'+q.semi; if(!todas.has(k))todas.set(k,Object.assign({},q,{ton:false}));});});
+   if(todas.size){texto('Todas as notas deste caderno no seu braço',{tam:13,est:'bold',cor:COR,antes:4,depois:1});
+    texto('Antes de começar, localize cada nota no instrumento: a cor é a corda e o número é o dedo. Os quadros de cada exercício mostram só as notas daquele exercício.',{tam:9.5,depois:2});
+    cabe(8+3*14+12); y+=2; y+=desenhaBraco(doc,M,y,W,id,[...todas.values()],T)+3;}}
   /* exercícios */
   let etapaAnt=null;
   for(const {k,a} of arrs){
@@ -2104,7 +2194,7 @@ async function geraCaderno(op){
     doc.text(T('Etapa '+ETAPAS_AQ.find(x=>x[0]===E.e)[1]),M+4,y+9.5); y+=20;
     const intro={inicial:'Uníssono, som sustentado e o acorde da tônica: a base da afinação em grupo.',basico:'Duas vozes, bordão e os primeiros acordes: o grupo começa a ouvir harmonia.',inter:'Tétrades, cadência II–V–I e dominantes secundários: a harmonia da música popular.',avanc:'Substituições, diminutos, acordes invertidos e o ciclo das quintas: harmonia avançada e preparação para a improvisação.'}[E.e];
     texto(intro,{est:'italic',depois:5});}
-   else{cabe(modo==='prof'&&a.ids.length>4?(BASE-M)*0.6:90); y+=6;}
+   else{cabe(a.ids.length>4?(BASE-M)*0.6:90); y+=6;}
    toc.push({t:E.n,p:doc.getNumberOfPages()});
    texto(E.n,{tam:14,est:'bold',cor:COR,depois:1});
    texto(a.K.nome+' (som real) · '+(E.tipo==='coral'?'acordes: '+a.chords.map(c=>c.nome).join(' - '):'em uníssono')+(modo!=='prof'&&id&&a.kp[id]&&a.kp[id].f!==a.K.f?' · sua parte escrita em '+nomeKey(a.kp[id]):''),{tam:9,cor:[110,110,110],depois:3});
@@ -2113,17 +2203,47 @@ async function geraCaderno(op){
    if(C.passos){texto('Como fazer:',{est:'bold',depois:0.5}); C.passos.forEach((p,i)=>texto((i+1)+'. '+p,{rec:4,depois:0.5})); y+=1.5;}
    if(modo==='prof'&&C.var)texto('Variação: '+C.var,{depois:1.5});
    if(modo==='prof'&&a.avisos.length)texto('Repare: '+a.avisos.join(' '),{tam:9,cor:[150,60,30],depois:1.5});
+   if(modo!=='prof'&&id){const meu=a.avisos.filter(t=>t.includes(INST[id].nome)); if(meu.length)texto('Repare: '+meu.join(' '),{tam:9,cor:[150,60,30],depois:1.5});}
    /* partitura */
-   const ids=modo==='prof'?a.ids:vistaIds(a,id).filter(i=>a.ids.includes(i));
-   if(!ids.length){texto('(Seu instrumento não participa deste exercício.)',{est:'italic'});continue;}
+   const ids=a.ids, marca=modo==='prof'||!id?[]:(id==='tc1'?['tc1','tc2']:[id]).map(i=>ids.indexOf(i)).filter(v=>v>=0);
+   if(modo!=='prof'&&id&&!marca.length)texto('(Seu instrumento não toca neste exercício: acompanhe as outras vozes.)',{est:'italic'});
    tmp.innerHTML='<div></div>';
-   const mpl=ids.length>1?(ids.length>6?3:4):4;
-   ABCJS.renderAbc(tmp.firstChild,latin(geraABC(a,ids,mpl,{titulo:false,acordes:true})),{staffwidth:720,paddingleft:10,paddingright:10,add_classes:true,format:FONTES});
+   const mpl=6;
+   const aD=modo!=='prof'&&id?comDedilhado(a,id):a;
+   if(aD!==a&&NOME_CORDAS[id]){const us=usosBraco(aD,id);
+    if(us.length){const hB=8+3*14+9+8;
+     cabe(hB+4);
+     doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...COR);doc.text(T('No braço'),M,y+3);
+     doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(110,110,110);
+     doc.text(T('Cada linha é uma corda, na sua cor; o número é o dedo (0, corda solta), a nota circulada é a tônica e, entre dois dedos, o intervalo: ½ (semitom) ou T (tom).'),M+18,y+3,{maxWidth:W-18});
+     y+=6;
+     const hh=desenhaBraco(doc,M,y,W,id,us,T);
+     y+=hh+3;}}
+   ABCJS.renderAbc(tmp.firstChild,latin(geraABC(aD,ids,mpl,{titulo:false,acordes:true})),{staffwidth:1050,paddingleft:10,paddingright:10,add_classes:true,format:FONTES});
    const svg=tmp.querySelector('svg'); if(!svg)continue;
    svg.querySelectorAll('text,tspan').forEach(n=>{if(n.childNodes.length===1&&n.firstChild.nodeType===3)n.firstChild.nodeValue=latin(n.firstChild.nodeValue);});
    const vb=svg.viewBox&&svg.viewBox.baseVal, r=svg.getBoundingClientRect();
    const wpx=(vb&&vb.width)||parseFloat(svg.getAttribute('width'))||r.width, hpx=(vb&&vb.height)||parseFloat(svg.getAttribute('height'))||r.height;
    if(!(vb&&vb.width))svg.setAttribute('viewBox','0 0 '+wpx+' '+hpx);
+   /* as notas e os dedos da parte do aluno na cor da corda, como no Autônomos */
+   if(aD!==a&&NOME_CORDAS[id]){const v=ids.indexOf(id), cs=[], so=[];
+    aD.parts[id].forEach(m=>m.forEach(e=>{const nP=divideT(e.s,e.dur,a.P).length, c=e.rest?null:(e.dc?HEX_CORDA[NOME_CORDAS[id][e.dc.c]]:'#000000');for(let k=0;k<nP;k++){cs.push(c);if(c)so.push(c);}}));
+    const els=[...svg.querySelectorAll('.abcjs-note.abcjs-v'+v)], seq=els.length===cs.length?cs:els.length===so.length?so:null;
+    if(seq){const pos=[];
+     els.forEach((el,k)=>{const c=seq[k]; if(!c)return; el.setAttribute('fill',c); el.querySelectorAll('path,ellipse,circle').forEach(p=>{p.setAttribute('fill',c); if(p.getAttribute('stroke')&&p.getAttribute('stroke')!=='none')p.setAttribute('stroke',c);});
+      try{const b=el.getBBox(),L=(el.getAttribute('class').match(/abcjs-l(\d+)/)||[])[1];pos.push({x:b.x+b.width/2,L,c});}catch(x){}});
+     svg.querySelectorAll('.abcjs-annotation.abcjs-v'+v).forEach(t=>{if(!/^[0-4]$/.test((t.textContent||'').trim()))return;
+      try{const b=t.getBBox(),L=(t.getAttribute('class').match(/abcjs-l(\d+)/)||[])[1],cx=b.x+b.width/2; let best=null,dd=1e9;
+       pos.forEach(p=>{if(p.L===L&&Math.abs(p.x-cx)<dd){dd=Math.abs(p.x-cx);best=p;}}); if(best){t.setAttribute('fill',best.c);t.querySelectorAll('tspan').forEach(z=>z.setAttribute('fill',best.c));t.setAttribute('font-weight','bold');}}catch(x){}});}}
+   /* a parte do aluno marcada como marca-texto amarelo */
+   if(marca.length){const NS='http://www.w3.org/2000/svg';
+    for(let L=0,vazio=0;L<300&&vazio<4;L++){let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9;
+     marca.forEach(v=>svg.querySelectorAll('.abcjs-staff.abcjs-l'+L+'.abcjs-v'+v).forEach(e=>{try{const b=e.getBBox();y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.height);x0=Math.min(x0,b.x);x1=Math.max(x1,b.x+b.width);}catch(x){}}));
+     if(y1<y0){vazio++;continue;} vazio=0;
+     const r=document.createElementNS(NS,'rect');
+     r.setAttribute('x',x0-4);r.setAttribute('y',y0-11);r.setAttribute('width',x1-x0+8);r.setAttribute('height',y1-y0+22);r.setAttribute('rx',4);
+     r.setAttribute('fill','#ffe94d');r.setAttribute('fill-opacity','0.45');r.setAttribute('stroke','none');r.setAttribute('stroke-width','0');r.style.stroke='none';
+     svg.insertBefore(r,svg.firstChild);}}
    const trocas=[]; svg.querySelectorAll('path[data-name="8"],g[data-name="tempo"]').forEach(e=>{try{const b=e.getBBox();trocas.push({b,t:e.getAttribute('data-name')==='tempo'?'semínima = '+a.bpm:'8'});e.remove();}catch(x){}});
    const faixas=[];
    for(let L=0,vazio=0;L<300&&vazio<4;L++){const els=svg.querySelectorAll('.abcjs-l'+L); if(!els.length){vazio++;continue;} vazio=0;
@@ -2139,6 +2259,7 @@ async function geraCaderno(op){
     const y0=faixas[i][0]; let j=i; while(j+1<faixas.length&&y+(faixas[j+1][1]-y0)*k2<=BASE)j++;
     const y1=faixas[j][1], top=y;
     doc.saveGraphicsState(); doc.rect(M,top,W,(y1-y0)*k2,null); doc.clip(); doc.discardPath();
+    doc.setFont('times','normal'); doc.setTextColor(0,0,0);
     await S2P(svg,doc,{x:X,y:top-y0*k2,width:wpx*k2,height:hpx*k2});
     doc.restoreGraphicsState(); doc.setTextColor(0,0,0);
     trocas.filter(({b})=>b.y>=y0&&b.y<y1).forEach(({b,t})=>{const yy=top+(b.y-y0+b.height)*k2, x=X+b.x*k2;
@@ -3005,7 +3126,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','acervo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={geraCaderno,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
