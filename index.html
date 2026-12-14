@@ -1558,9 +1558,11 @@ function aquecimento(op){
   titulo+=' · '+K.nome;
  }else{
   let k=0;
+  /* o bordão fica com os graves; num naipe de um só instrumento (só violinos, só flautas…), com a voz mais grave */
+  const ordC=pres.slice().sort((a,b)=>centro(a)-centro(b)), unicoG=pres.length>1&&pres.every(i=>INST[i].base), noBordao=new Set(unicoG?[ordC[0]]:pres.some(grave)?pres.filter(grave):(pres.length>1?[ordC[0]]:[]));
   pres.forEach(id=>{
    const ns=escalaPara(K,id,L);
-   if(op.tipo==='bordao'&&grave(id)){
+   if(op.tipo==='bordao'&&noBordao.has(id)){
     const n=realiza(K,{r:0,up:0},[0],id,rC(id,L)[0]+6,L), total=ns.length*un+16;
     for(let t=0;t<Math.ceil(total/16)*16;t+=16)lin[id].push({s:t,dur:16,d:n.d,midi:n.midi});
     return;}
@@ -1568,6 +1570,15 @@ function aquecimento(op){
    if(t0)lin[id].push({s:0,dur:t0,rest:1});
    const t=toca(id,ns,t0); lin[id].push({s:t,dur:16-(t%16)||16,d:ns[0].d,midi:ns[0].midi});});
   titulo+=' · '+K.nome+(K.min?' (harmônica)':'');}
+ /* nenhuma voz abaixo da corda mais grave do instrumento: num naipe de um só instrumento
+    (quatro violinos, três contrabaixos…) a voz grave sobe uma oitava inteira, se couber,
+    ou só as notas que o instrumento não alcança */
+ pres.forEach(id=>{const I=INST[id]; if(!I.soltas)return; const tr=I.tr?I.tr[1]:0, piso=I.soltas[0]-tr;
+  const ns=lin[id].filter(e=>!e.rest&&e.midi!=null); if(!ns.length)return;
+  const mn=Math.min(...ns.map(e=>Math.min(e.midi,...(e.ac||[]).map(n=>n.midi)))); if(mn>=piso)return;
+  const teto=(I.r&&I.r[3]?I.r[3][1]:200)-tr, mx=Math.max(...ns.map(e=>e.midi)), oit=Math.ceil((piso-mn)/12), tudo=mx+12*oit<=teto+2;
+  const sobe=n=>{let x={...n}; if(tudo){x.midi+=12*oit;x.d+=7*oit;} else while(x.midi<piso){x.midi+=12;x.d+=7;} return x;};
+  lin[id]=lin[id].map(e=>{if(e.rest||e.midi==null)return e; const x=sobe(e); if(e.ac)x.ac=e.ac.map(sobe); return x;});});
  const total=Math.max(...pres.map(i=>{const u=lin[i][lin[i].length-1];return u?u.s+u.dur:0;}),16);
  const nM=Math.ceil(total/16), mlens=Array(nM).fill(16), parts={};
  pres.forEach(id=>{const ev=lin[id].slice(); const fim=ev.length?ev[ev.length-1].s+ev[ev.length-1].dur:0;
@@ -2043,24 +2054,44 @@ const CADERNO_TXT={
    (meia posição e 1.ª posição; mais acima, a 3.ª posição).
    A corda solta (0) é preferida ao 4.º dedo na mesma altura. */
 const DED_CORDAS={vl1:'diat',vl2:'diat',va:'diat',vc:'kummer',cb:'simandl'};
+/* um grupo de um só instrumento (Violino I, II…) segue a lógica do instrumento de base */
+function baseCorda(id){if(!id||!INST[id])return null; if(DED_CORDAS[id])return id; const b=INST[id].base; return b&&DED_CORDAS[b]?b:null;}
 const ROM_POS=['','I','II','III','IV','V','VI','VII'];
-function dedoNota(id,n){const I=INST[id], so=I.soltas, tipo=DED_CORDAS[id]; if(!so||!tipo)return null;
+function dedoNota(id,n){const I=INST[id], so=I.soltas, tipo=DED_CORDAS[baseCorda(id)]; if(!so||!tipo)return null;
  const dSo=so.map(m=>{for(let d=0;d<70;d++)if(natMidi(lOf(d),oOf(d))===m)return d;return null;});
  /* a corda: a mais aguda em que a nota está na corda solta ou acima dela */
  let c=-1; for(let k=so.length-1;k>=0;k--)if(n.midi>=so[k]){c=k;break;} if(c<0)return null;
  const semi=n.midi-so[c], grau=n.d-dSo[c], topo=c===so.length-1;
  if(semi===0)return {f:0,c,p:1};
- if(tipo==='diat'){if(grau===0)return {f:1,c,p:1}; if(grau<=4)return {f:grau,c,p:1};
-  const p=1+2*Math.ceil((grau-4)/2); return {f:grau-(p-1),c,p};}
+ if(tipo==='diat'){if(grau===0)return {f:1,c,p:1,g:1}; if(grau<=4)return {f:grau,c,p:1,g:grau};
+  const p=1+2*Math.ceil((grau-4)/2); return {f:grau-(p-1),c,p,g:grau};}
  if(tipo==='kummer'){const m={1:1,2:1,3:2,4:3,5:4,6:4}; if(semi<=6)return {f:m[semi],c,p:1};
   const t={7:1,8:2,9:3,10:4,11:2,12:3}; return {f:t[semi]||3,c,p:semi<=10?4:6};}
  if(tipo==='simandl'){const m={1:1,2:1,3:2,4:4}; if(semi<=4)return {f:m[semi],c,p:1};
   const k=Math.floor((semi-5)/3); return {f:[1,2,4][(semi-5)%3],c,p:3+2*k};}
  return null;}
-function comDedilhado(a,id){if(!DED_CORDAS[id]||!a.parts[id])return a;
+function comDedilhado(a,id){const bc=baseCorda(id); if(!DED_CORDAS[bc]||!a.parts[id])return a;
+ /* 1.º passo: corda e dedo de cada nota, isoladamente */
+ const evs=[]; a.parts[id].forEach(m=>m.forEach(e=>{if(e.rest||e.pc||e.cont)return; const r=dedoNota(id,e); if(r)evs.push({e,r});}));
+ /* 2.º passo, violino e viola: num trecho seguido na mesma corda que passa da 1.ª posição,
+    a mão muda depois do 2.º dedo: o 1.º dedo sobe para a III posição (e, se preciso, de novo
+    para a V, sempre depois do 2.º dedo). Subindo, 1-2-1-2-3-4; descendo, 4-3-2-1-2-1. */
+ if(DED_CORDAS[bc]==='diat'){let i=0;
+  while(i<evs.length){let j=i; while(j+1<evs.length&&evs[j+1].r.c===evs[i].r.c)j++;
+   const seg=evs.slice(i,j+1), m=Math.max(...seg.map(x=>x.r.g||0));
+   if(m>4){const K=Math.ceil((m-4)/2);
+    seg.forEach(x=>{const g=x.r.g||0; if(!g)return; const nv=Math.min(K,Math.floor((g-1)/2)); x.r={...x.r,f:g-2*nv,p:1+2*nv};});
+    /* num arpejo que sobe e desce, a mão não fica indo e voltando: já na III posição, uma nota
+       grave que logo será seguida de outra nota aguda é tocada na corda vizinha, na mesma posição */
+    let pAt=1;
+    seg.forEach((x,k)=>{const g=x.r.g||0;
+     if(pAt>1&&g&&x.r.p===1&&x.r.c>0&&g+2<=4&&seg.slice(k+1,k+4).some(z=>(z.r.p||1)>1)){x.r={...x.r,c:x.r.c-1,f:g+2,p:3,g:g+4};}
+     if(x.r.f!==0)pAt=x.r.p;});}
+   i=j+1;}}
+ const mapa=new Map(evs.map(x=>[x.e,x.r]));
  let posAnt=1, arco=0;
  const parts=Object.assign({},a.parts,{[id]:a.parts[id].map(m=>m.map(e=>{
-  if(e.rest||e.pc||e.cont)return e; const r=dedoNota(id,e); if(!r)return e;
+  const r=mapa.get(e); if(!r)return e;
   const x=Object.assign({},e,{ded:r.f,arco:(arco++%2===0)?'downbow':'upbow',dc:{p:r.p,c:r.c,semi:e.midi-INST[id].soltas[r.c],nome:PT[lOf(e.d)]+({'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'}[accOf(e)]||''),oit:oOf(e.d),ton:(()=>{const kp=a.kp[id]||a.K;return lOf(e.d)===kp.l&&accOf(e)===sigAcc(kp.f)[kp.l];})()}});
   const pos=r.f===0?posAnt:r.p; if(pos!==posAnt&&r.f!==0){x.pos=ROM_POS[pos]+' pos.';} if(r.f!==0)posAnt=pos;
   return x;}))});
@@ -2068,7 +2099,7 @@ function comDedilhado(a,id){if(!DED_CORDAS[id]||!a.parts[id])return a;
 /* o quadro do braço: as cordas, o capotraste e as notas do exercício com o dedo de cada uma */
 const NOME_CORDAS={vl1:['Sol','Ré','Lá','Mi'],vl2:['Sol','Ré','Lá','Mi'],va:['Dó','Sol','Ré','Lá'],vc:['Dó','Sol','Ré','Lá'],cb:['Mi','Lá','Ré','Sol']};
 function usosBraco(aD,id){const u=new Map();
- aD.parts[id].forEach(m=>m.forEach(e=>{if(e.ded==null||!e.dc)return; const k=e.dc.c+'_'+e.dc.semi; if(!u.has(k))u.set(k,{c:e.dc.c,semi:e.dc.semi,f:e.ded,nome:e.dc.nome,oit:e.dc.oit,ton:e.dc.ton,p:e.dc.p});}));
+ aD.parts[id].forEach(m=>m.forEach(e=>{if(e.ded==null||!e.dc)return; const k=e.dc.c+'_'+e.dc.semi; if(u.has(k)){const q=u.get(k); if(!q.fs.includes(e.ded))q.fs.push(e.ded); return;} u.set(k,{fs:[e.ded],c:e.dc.c,semi:e.dc.semi,f:e.ded,nome:e.dc.nome,oit:e.dc.oit,ton:e.dc.ton,p:e.dc.p});}));
  return [...u.values()];}
 /* as cores das cordas, as mesmas do Autônomos */
 const COR_CORDA={'Dó':[107,79,42],'Sol':[179,38,30],'Ré':[138,101,0],'Lá':[43,95,138],'Mi':[47,107,58]};
@@ -2078,9 +2109,9 @@ const HEX_CORDA={'Dó':'#6b4f2a','Sol':'#b3261e','Ré':'#8a6500','Lá':'#2b5f8a'
    discos cheios com o dedo, o nome da nota embaixo, a tônica circulada e,
    entre dois dedos vizinhos, o intervalo (½ ou T) */
 function desenhaBraco(doc,x,y,larg,id,usos,T){
- const cordas=NOME_CORDAS[id], n=cordas.length, ALT=14, topo=8, X0=x+22;
+ const cordas=NOME_CORDAS[baseCorda(id)], n=cordas.length, ALT=14, topo=8, X0=x+22;
  const fing=usos.filter(q=>q.semi>0); let o1=fing.length?Math.min(...fing.map(q=>q.semi)):1, o4=fing.length?Math.max(...fing.map(q=>q.semi)):2;
- const comp=o1>3, gap=comp?1.7:o1, span=Math.max(1,gap+(o4-o1)), Lw=Math.min(larg-30,span*16), passo=Lw/span;
+ const comp=o1>3, gap=comp?1.7:o1, span=Math.max(1,gap+(o4-o1)), Lw=Math.min(larg-52,span*16), passo=Lw/span;
  const X=off=>off===0?X0:X0+(gap+(off-o1))*passo, R=Math.max(2.4,Math.min(3.3,passo*0.42));
  for(let r=0;r<n;r++){const ci=n-1-r, nm=cordas[ci], cor=COR_CORDA[nm], yy=y+topo+r*ALT, qs=usos.filter(q=>q.c===ci).sort((p,q)=>p.semi-q.semi);
   doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(...cor); doc.text(T('corda '+nm),x,yy+1.1);
@@ -2098,13 +2129,13 @@ function desenhaBraco(doc,x,y,larg,id,usos,T){
    if(xb-xa>5){doc.setDrawColor(...cor); doc.setLineWidth(0.4); doc.setLineDashPattern([1,0.8],0);
     const ya=yy+R+1.2, dx=(xb-R*0.5)-(xa+R*0.5); doc.lines([[dx*0.25,3.2,dx*0.75,3.2,dx,0]],xa+R*0.5,ya,[1,1],'S',false);
     doc.setLineDashPattern([],0); doc.setFont('helvetica','italic'); doc.setFontSize(6.8); doc.setTextColor(...cor);
-    doc.text(T('muda para a '+ROM_POS[pM[0].p]+' pos.'),X(qs[qs.length-1].semi)+R+2.5,yy+1,{align:'left'});}}
+    {const xT=X(qs[qs.length-1].semi)+R+2.5, lim=x+larg; let tx=T('muda para a '+ROM_POS[pM[0].p]+' pos.'); if(xT+doc.getTextWidth(tx)>lim)tx=T('muda: '+ROM_POS[pM[0].p]+' pos.'); if(xT+doc.getTextWidth(tx)>lim)tx=T(ROM_POS[pM[0].p]+' pos.'); doc.text(tx,Math.min(xT,lim-doc.getTextWidth(tx)),yy+1,{align:'left'});}}}
   qs.forEach(q=>{const cx=X(q.semi);
    if(q.ton){doc.setDrawColor(23,48,47); doc.setLineWidth(0.45); doc.circle(cx,yy,R+1.3,'S');}
    doc.setDrawColor(...cor); doc.setLineWidth(0.55);
    if(q.f===0){doc.setFillColor(255,253,248); doc.circle(cx,yy,R,'FD'); doc.setTextColor(...cor);}
    else{doc.setFillColor(...cor); doc.circle(cx,yy,R,'FD'); doc.setTextColor(255,255,255);}
-   doc.setFont('helvetica','bold'); doc.setFontSize(R*2.6); doc.text(String(q.f),cx,yy+R*0.36,{align:'center'});
+   doc.setFont('helvetica','bold'); doc.setFontSize(R*2.6); const ft=(q.fs&&q.fs.length>1)?q.fs.join('/'):String(q.f); doc.setFontSize(ft.length>1?R*1.9:R*2.6); doc.text(ft,cx,yy+R*0.36,{align:'center'});
    doc.setFont('helvetica','normal'); doc.setFontSize(6.8); doc.setTextColor(74,85,96); doc.text(T(q.nome+q.oit),cx,yy+R+(q.ton?4.2:2.9),{align:'center'});});}
  return topo+(n-1)*ALT+R+5;}
 const CADERNO_GLOS=[
@@ -2167,13 +2198,13 @@ async function geraCaderno(op){
   else[
    'Este caderno traz a grade completa de cada exercício de aquecimento do grupo, com a sua parte marcada em amarelo e já escrita no tom do seu instrumento.',
    'Acompanhe também as outras vozes: veja em que posição a sua nota está no acorde e como as vozes se movem de um acorde para o outro.',
-   ...(DED_CORDAS[id]?['O número sobre cada nota da sua parte é o dedo da mão esquerda: 0 é a corda solta; 1, 2, 3 e 4 são os dedos, do indicador ao mínimo. Quando a mão muda de lugar, a posição aparece escrita sobre a nota ('+({diat:'III pos.; I pos. na volta',kummer:'IV pos.; I pos. na volta',simandl:'III pos.; I pos. na volta'})[DED_CORDAS[id]]+').',
+   ...(DED_CORDAS[baseCorda(id)]?['O número sobre cada nota da sua parte é o dedo da mão esquerda: 0 é a corda solta; 1, 2, 3 e 4 são os dedos, do indicador ao mínimo. Quando a mão muda de lugar, a posição aparece escrita sobre a nota ('+({diat:'III pos.; I pos. na volta',kummer:'IV pos.; I pos. na volta',simandl:'III pos.; I pos. na volta'})[DED_CORDAS[baseCorda(id)]]+').',
     ({diat:'O dedilhado segue a regra da ferramenta Autônomos: na primeira posição, cada dedo toca uma nota da escala a partir da corda solta, e a corda solta é preferida ao 4.º dedo.',
       kummer:'O dedilhado segue a regra da ferramenta Autônomos, a partir de F. A. Kummer (Método de violoncelo, op. 60): na primeira posição, um semitom por dedo, com 1-2-4 ou 1-3-4; a nota meio tom acima da corda solta é tocada com o 1.º dedo recuado.',
-      simandl:'O dedilhado segue a regra da ferramenta Autônomos, a partir do sistema de F. Simandl: 1-2-4, com um semitom entre cada dedo; a nota meio tom acima da corda solta é tocada com o 1.º dedo na meia posição.'})[DED_CORDAS[id]]+' É uma possibilidade de estudo, não regra única: o professor pode trocar o que achar melhor.']:[]),
+      simandl:'O dedilhado segue a regra da ferramenta Autônomos, a partir do sistema de F. Simandl: 1-2-4, com um semitom entre cada dedo; a nota meio tom acima da corda solta é tocada com o 1.º dedo na meia posição.'})[DED_CORDAS[baseCorda(id)]]+' É uma possibilidade de estudo, não regra única: o professor pode trocar o que achar melhor.']:[]),
    'Antes de tocar, leia o objetivo e o que ouvir. Durante o exercício, escute o grupo: a sua nota faz parte de um acorde ou de uma escala de todos.',
    'Estude sozinho devagar, com metrônomo, e leve as dúvidas para o ensaio.'].forEach(p=>texto(p,{depois:3}));
-  if(modo!=='prof'&&id&&DED_CORDAS[id]){
+  if(modo!=='prof'&&id&&DED_CORDAS[baseCorda(id)]){
    /* como estudar cada exercício: o caminho do Autônomos, do canto ao instrumento */
    texto('Como estudar cada exercício',{tam:13,est:'bold',cor:COR,antes:3,depois:2});
    ['Ouvir e cantar a sua linha, com o nome das notas, olhando a cor de cada corda na pauta.',
@@ -2210,7 +2241,7 @@ async function geraCaderno(op){
    tmp.innerHTML='<div></div>';
    const mpl=6;
    const aD=modo!=='prof'&&id?comDedilhado(a,id):a;
-   if(aD!==a&&NOME_CORDAS[id]){const us=usosBraco(aD,id);
+   if(aD!==a&&NOME_CORDAS[baseCorda(id)]){const us=usosBraco(aD,id);
     if(us.length){const hB=8+3*14+9+8;
      cabe(hB+4);
      doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...COR);doc.text(T('No braço'),M,y+3);
@@ -2226,8 +2257,8 @@ async function geraCaderno(op){
    const wpx=(vb&&vb.width)||parseFloat(svg.getAttribute('width'))||r.width, hpx=(vb&&vb.height)||parseFloat(svg.getAttribute('height'))||r.height;
    if(!(vb&&vb.width))svg.setAttribute('viewBox','0 0 '+wpx+' '+hpx);
    /* as notas e os dedos da parte do aluno na cor da corda, como no Autônomos */
-   if(aD!==a&&NOME_CORDAS[id]){const v=ids.indexOf(id), cs=[], so=[];
-    aD.parts[id].forEach(m=>m.forEach(e=>{const nP=divideT(e.s,e.dur,a.P).length, c=e.rest?null:(e.dc?HEX_CORDA[NOME_CORDAS[id][e.dc.c]]:'#000000');for(let k=0;k<nP;k++){cs.push(c);if(c)so.push(c);}}));
+   if(aD!==a&&NOME_CORDAS[baseCorda(id)]){const v=ids.indexOf(id), cs=[], so=[];
+    aD.parts[id].forEach(m=>m.forEach(e=>{const nP=divideT(e.s,e.dur,a.P).length, c=e.rest?null:(e.dc?HEX_CORDA[NOME_CORDAS[baseCorda(id)][e.dc.c]]:'#000000');for(let k=0;k<nP;k++){cs.push(c);if(c)so.push(c);}}));
     const els=[...svg.querySelectorAll('.abcjs-note.abcjs-v'+v)], seq=els.length===cs.length?cs:els.length===so.length?so:null;
     if(seq){const pos=[];
      els.forEach((el,k)=>{const c=seq[k]; if(!c)return; el.setAttribute('fill',c); el.querySelectorAll('path,ellipse,circle').forEach(p=>{p.setAttribute('fill',c); if(p.getAttribute('stroke')&&p.getAttribute('stroke')!=='none')p.setAttribute('stroke',c);});
@@ -3126,7 +3157,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','acervo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
