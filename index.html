@@ -2273,7 +2273,7 @@ async function geraCaderno(op){
      if(y1<y0){vazio++;continue;} vazio=0;
      const r=document.createElementNS(NS,'rect');
      r.setAttribute('x',x0-4);r.setAttribute('y',y0-11);r.setAttribute('width',x1-x0+8);r.setAttribute('height',y1-y0+22);r.setAttribute('rx',4);
-     r.setAttribute('fill','#ffe94d');r.setAttribute('fill-opacity','0.45');r.setAttribute('stroke','none');r.setAttribute('stroke-width','0');r.style.stroke='none';
+     r.setAttribute('fill','#ffe94d');r.setAttribute('fill-opacity','0.2');r.setAttribute('stroke','none');r.setAttribute('stroke-width','0');r.style.stroke='none';
      svg.insertBefore(r,svg.firstChild);}}
    const trocas=[]; svg.querySelectorAll('path[data-name="8"],g[data-name="tempo"]').forEach(e=>{try{const b=e.getBBox();trocas.push({b,t:e.getAttribute('data-name')==='tempo'?'semínima = '+a.bpm:'8'});e.remove();}catch(x){}});
    const faixas=[];
