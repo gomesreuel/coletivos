@@ -298,6 +298,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:30px}
 
 <!-- ================= AQUECIMENTO ================= -->
 <section id="aba-aquecimento" class="aba" hidden>
+<style>.etapaAq{margin:0 0 10px}.etapaAq>b{display:block;font-size:13px;color:var(--muted);margin:0 0 5px}.etapaAq>b small{font-weight:700;color:var(--accent)}</style>
 <div class="layout">
  <aside class="lado"><div class="painel lado">
   <details class="ajustes" id="aqAjustes" open><summary><span id="aqResumo">Exercício, tonalidade e ritmo</span><b>Alterar</b></summary><div class="lado" style="gap:14px;padding-top:12px">
@@ -553,6 +554,8 @@ table.tr th{color:var(--muted);font-size:13px}
  </tbody></table>
  <h3>Escrever uma melodia</h3>
  <p>Use a mesma escrita do repertório do Autônomos: nota, oitava, dois-pontos e figura. <code>D4:4</code> é um Ré semínima; <code>F#4:8.</code> um Fá sustenido colcheia pontuada; <code>r:4</code> uma pausa de semínima. Separe compassos com <code>|</code> e frases com <code>/</code>. As frases decidem o revezamento da melodia entre os naipes.</p>
+ <h3>Aquecimentos em quatro etapas</h3>
+ <p>Os aquecimentos vão do inicial ao avançado. <b>Inicial</b>: nota longa com dinâmica, escala em uníssono e arpejo da tônica. <b>Básico</b>: escala sobre bordão, escala em terças, coral I–IV–V–I e o campo harmônico em arpejos. <b>Intermediário</b>: escala em cânone, cadência II–V–I em tétrades, campo harmônico em tétrades e dominantes secundários. <b>Avançado</b>: II cadencial secundário, diminuto de passagem, SubV7, baixo descendente com acordes invertidos, dominantes encadeados e arpejos de tétrades. Os encadeamentos seguem a ordem didática de Almir Chediak (<i>Harmonia e improvisação</i>, vol. I e II), da progressão diatônica às substituições; o Coletivos escreve cada um para a formação e o nível do grupo, com cifra, grade, partes e som.</p>
  <h3>Sinais de repetição</h3>
  <p>O Coletivos escreve e toca os sinais que economizam papel na partitura:</p>
  <ul>
@@ -731,7 +734,7 @@ function linhaMs(str,ML,ana){
   ms.push({len:fim-ini,evs}); ini=fim;});
  return ms;}
 /* cifra da obra (na tonalidade original) → acorde do motor (grau + alterações) */
-const QUAL={'':[0,4,7],'m':[0,3,7],'7':[0,4,7,10],'m7':[0,3,7,10],'maj7':[0,4,7,11],'dim':[0,3,6],'dim7':[0,3,6,9],'m6':[0,3,7,9]};
+const QUAL={'':[0,4,7],'m':[0,3,7],'7':[0,4,7,10],'m7':[0,3,7,10],'maj7':[0,4,7,11],'dim':[0,3,6],'dim7':[0,3,6,9],'m6':[0,3,7,9],'m7b5':[0,3,6,10]};
 function acordeDe(K0,sym){
  const m=/^([A-G])(#|b)?(.*)$/.exec(sym); if(!m)throw new Error('Cifra não reconhecida: "'+sym+'"');
  const q=m[3], iv=QUAL[q]; if(!iv)throw new Error('Cifra não reconhecida: "'+sym+'"');
@@ -1440,39 +1443,109 @@ const rotCompasso=(a,mi)=>a.pickup?(mi===0?'anacruse':'c. '+mi):'c. '+(mi+1);
 
 /* ---- aquecimentos ---- */
 const RITMOS={sb:{n:'Semibreve',p:[16]},m:{n:'Mínimas',p:[8,8]},sm:{n:'Semínimas',p:[4]},tatiti:{n:'Tá ti-ti',p:[4,2,2]},titi:{n:'Ti-ti ti-ti',p:[2,2,2,2]}};
-const TIPOS_AQ={unis:{n:'Escala em uníssono',d:'Todos tocam e cantam a escala juntos, cada um na sua oitava. Bom para afinar a mão e o ouvido do grupo.'},
- bordao:{n:'Escala sobre bordão',d:'Os agudos fazem a escala; os graves (e a mão esquerda do teclado) sustentam a tônica. Cada nota é ouvida contra o bordão.'},
- coral:{n:'Coral de afinação',d:'Acordes longos (tônica, subdominante, dominante) para ouvir e afinar terças e quintas. O violão marca o acorde; o coro canta em "u".'},
- canone:{n:'Escala em cânone',d:'Cada naipe começa a escala dois tempos depois do anterior: o grupo forma terças em sequência.'}};
+/* Aquecimentos em quatro etapas. Os encadeamentos seguem a progressão didática de
+   A. Chediak, Harmonia e improvisação (vol. I e II, Parte 4): acordes diatônicos, cadência II–V–I,
+   dominantes secundários, II cadencial secundário, SubV7, diminutos de passagem e acordes invertidos. */
+const ETAPAS_AQ=[['inicial','Inicial'],['basico','Básico'],['inter','Intermediário'],['avanc','Avançado']];
+/* acorde pelo grau da escala maior: [grau 0–6, alteração em semitons, qualidade, duração em 16 avos, nota do baixo (0 fund., 1 terça, 2 quinta, 3 sétima)] */
+const TIPOS_AQ={
+ nota:{e:'inicial',n:'Nota longa',tipo:'linha',d:'Todos sustentam a tônica, cada um na sua oitava, passando por pp, mp, f e p. Afina o uníssono e ensina a manter o som igual do começo ao fim.'},
+ unis:{e:'inicial',n:'Escala em uníssono',tipo:'escala',d:'Todos tocam e cantam a escala juntos, cada um na sua oitava. Bom para afinar a mão e o ouvido do grupo.'},
+ arpejo:{e:'inicial',n:'Arpejo da tônica',tipo:'linha',d:'Fundamental, terça, quinta e oitava, subindo e descendo, em uníssono: o acorde que vai estar em toda música do grupo.'},
+ bordao:{e:'basico',n:'Escala sobre bordão',tipo:'escala',d:'Os agudos fazem a escala; os graves (e a mão esquerda do teclado) sustentam a tônica. Cada nota é ouvida contra o bordão.'},
+ tercas:{e:'basico',n:'Escala em terças',tipo:'tercas',d:'Os naipes graves fazem a escala e os agudos a mesma escala uma terça acima: o grupo ouve terças maiores e menores se alternando, como num contracanto.'},
+ coral:{e:'basico',n:'Coral de afinação (I IV V I)',tipo:'coral',d:'Acordes longos (tônica, subdominante, dominante) para ouvir e afinar terças e quintas. O violão marca o acorde; o coro canta em "u".',
+  ma:L=>L>=2?[[0,0,'',16],[5,0,'m',16],[3,0,'',16],[4,0,'7',16],[0,0,'',16]]:[[0,0,'',16],[3,0,'',16],[4,0,'',16],[0,0,'',16]],
+  me:()=>[[0,0,'m',16],[3,0,'m',16],[4,0,'7',16],[0,0,'m',16]]},
+ triades:{e:'basico',n:'Campo harmônico em arpejos',tipo:'linha',d:'O arpejo de cada acorde da escala (I, IIm, IIIm, IV, V, VIm, VII°), em uníssono: o grupo passa por todos os acordes do tom, como no campo harmônico de Chediak.'},
+ canone:{e:'inter',n:'Escala em cânone',tipo:'escala',d:'Cada naipe começa a escala dois tempos depois do anterior: o grupo forma terças em sequência.'},
+ iiv:{e:'inter',n:'Cadência II–V–I',tipo:'coral',d:'A cadência mais usada da música popular, em tétrades: IIm7, V7 e I7M. Ouçam a sétima do V7 descer para a terça do acorde seguinte (Chediak, vol. II).',
+  ma:()=>[[0,0,'maj7',16],[1,0,'m7',8],[4,0,'7',8],[0,0,'maj7',16],[5,0,'m7',16],[1,0,'m7',8],[4,0,'7',8],[0,0,'maj7',16]],
+  me:()=>[[0,0,'m',16],[1,0,'m7b5',8],[4,0,'7',8],[0,0,'m',16],[5,-1,'maj7',16],[1,0,'m7b5',8],[4,0,'7',8],[0,0,'m',16]]},
+ campo4:{e:'inter',n:'Campo harmônico em tétrades',tipo:'coral',d:'Os sete acordes de quatro sons do tom, subindo pela escala: I7M, IIm7, IIIm7, IV7M, V7, VIm7, VIIm7(♭5) e I7M. Cada acorde tem sua cor: escutem qual é maior, menor ou dominante.',
+  ma:()=>[[0,0,'maj7',16],[1,0,'m7',16],[2,0,'m7',16],[3,0,'maj7',16],[4,0,'7',16],[5,0,'m7',16],[6,0,'m7b5',16],[0,0,'maj7',16]]},
+ secund:{e:'inter',n:'Dominantes secundários',tipo:'coral',d:'Cada acorde do tom pode ter o seu próprio dominante: V7/IV, V7/V e V7/VI resolvem no grau que preparam. Ouçam a nota que sobe meio tom para o acorde seguinte.',
+  ma:()=>[[0,0,'',16],[0,0,'7',16],[3,0,'',16],[1,0,'7',16],[4,0,'7',16],[2,0,'7',16],[5,0,'m',16],[1,0,'m7',8],[4,0,'7',8],[0,0,'',16]]},
+ iicad:{e:'avanc',n:'II cadencial secundário',tipo:'coral',d:'O dominante secundário ganha o seu II: IIIm7 e A7 (V7/II) levam ao IIm7, que segue para V7 e I. É a cadência II–V aplicada a outros graus (Chediak, vol. II).',
+  ma:()=>[[0,0,'maj7',16],[2,0,'m7',8],[5,0,'7',8],[1,0,'m7',8],[4,0,'7',8],[0,0,'maj7',16],[3,1,'m7b5',8],[6,0,'7',8],[2,0,'m7',8],[5,0,'7',8],[1,0,'m7',8],[4,0,'7',8],[0,0,'maj7',16]]},
+ dim:{e:'avanc',n:'Diminuto de passagem',tipo:'coral',d:'O acorde diminuto liga dois graus vizinhos por semitom no baixo: I, #I°, IIm7, #II°, IIIm7. Afinem bem o trítono e ouçam o baixo subir cromaticamente.',
+  ma:()=>[[0,0,'maj7',16],[0,1,'dim7',16],[1,0,'m7',16],[1,1,'dim7',16],[2,0,'m7',16],[1,0,'m7',8],[4,0,'7',8],[0,0,'maj7',16]]},
+ subv:{e:'avanc',n:'SubV7 (substituto do dominante)',tipo:'coral',d:'O SubV7 fica meio tom acima do acorde de chegada e troca o V7 com o mesmo trítono: IIm7, ♭II7 e I. Comparem a cadência com o V7 e com o SubV7.',
+  ma:()=>[[0,0,'maj7',16],[1,0,'m7',8],[4,0,'7',8],[0,0,'maj7',16],[1,0,'m7',8],[1,-1,'7',8],[0,0,'maj7',16]]},
+ cliche:{e:'avanc',n:'Baixo descendente (acordes invertidos)',tipo:'coral',d:'O baixo desce de grau em grau enquanto as vozes de cima quase não se movem: C, C/B♭, F/A, Fm/A♭, C/G, G7, C. É o clichê dos acordes invertidos, comum na MPB.',
+  ma:()=>[[0,0,'',16,0],[0,0,'7',16,3],[3,0,'',16,1],[3,0,'m',16,1],[0,0,'',16,2],[4,0,'7',16,0],[0,0,'',16,0]]},
+ ciclo:{e:'avanc',n:'Dominantes encadeados',tipo:'coral',d:'Uma corrente de dominantes pelo ciclo das quintas, cada um preparando o seguinte: E7, A7, D7, G7 e C. O baixo anda em quartas; as vozes de cima descem de meio em meio tom.',
+  ma:()=>[[0,0,'maj7',16],[2,0,'7',16],[5,0,'7',16],[1,0,'7',16],[4,0,'7',16],[0,0,'maj7',16]]},
+ tetrades:{e:'avanc',n:'Arpejos de tétrades',tipo:'linha',d:'O arpejo de quatro sons de cada grau (I7M, IIm7, IIIm7…), em uníssono. Prepara a improvisação: é o caminho das notas do acorde que o solista percorre sobre a harmonia.'}};
+/* linhas em graus da escala (0 = tônica) para os exercícios melódicos */
+const LINHAS_AQ={nota:()=>[0,0,0,0], arpejo:()=>[0,2,4,7,4,2,0],
+ triades:()=>[0,1,2,3,4,5,6].flatMap(g=>[g,g+2,g+4,g+2]).concat([7]),
+ tetrades:()=>[0,1,2,3,4,5,6].flatMap(g=>[g,g+2,g+4,g+6,g+4,g+2]).concat([7])};
+/* acorde do motor a partir do grau: a cifra é montada no tom e lida por acordeDe */
+function acordeGrau(K,[g,a,q,dur,bx]){
+ const MAJ=[0,2,4,5,7,9,11], li=mod(K.l+g,7), ton=mod(altura(K,K.l+28,false).midi,12), pc=mod(ton+MAJ[g]+a,12);
+ let ac=mod(pc-NAT[li],12); if(ac>6)ac-=12;
+ const ch=acordeDe(K,LET[li]+(ac===1?'#':ac===-1?'b':'')+q); ch.q={maj7:'7M',m7b5:'m7(♭5)',dim7:'°'}[q]??ch.q;
+ if(bx)ch.bx=bx; return {ch,dur};}
 function escalaPara(K,id,L){
  const [lo,hi]=rC(id,L); let best=null;
  for(let o=1;o<=7;o++){const d0=K.l+7*o, ns=[];for(let k=0;k<=7;k++)ns.push(altura(K,d0+k,true));
   const fora=ns.filter(n=>n.midi<lo||n.midi>hi).length, c=fora*10+Math.abs(ns[0].midi-(lo+(hi-lo)*0.3))*0.05;
   if(!best||c<best.c)best={c,ns};}
  return best.ns.concat(best.ns.slice(0,7).reverse());}
+function linhaPara(K,id,L,graus){
+ const [lo,hi]=rC(id,L); let best=null;
+ for(let o=1;o<=7;o++){const d0=K.l+7*o, ns=graus.map(g=>altura(K,d0+g,true));
+  const fora=ns.filter(n=>n.midi<lo||n.midi>hi).length, c=fora*10+Math.abs(ns[0].midi-(lo+(hi-lo)*0.3))*0.05;
+  if(!best||c<best.c)best={c,ns};}
+ return best.ns;}
 function aquecimento(op){
  const K=KEY(op.tom), L=op.L, todos=ORDEM.filter(i=>op.forma.includes(i));
- const pres=todos.filter(i=>INST[i].fam!=='perc'&&(op.tipo==='coral'||i!=='gt'));
+ const T=TIPOS_AQ[op.tipo], ehCoral=T.tipo==='coral';
+ const pres=todos.filter(i=>INST[i].fam!=='perc'&&(ehCoral||i!=='gt'));
  const lin={}; pres.forEach(i=>lin[i]=[]);
  const pat=RITMOS[op.ritmo].p, un=pat.reduce((a,b)=>a+b,0);
  const toca=(id,ns,t0)=>{let t=t0; ns.forEach(n=>pat.forEach(d=>{lin[id].push({s:t,dur:d,d:n.d,midi:n.midi});t+=d;})); return t;};
  const chords=[]; let titulo=TIPOS_AQ[op.tipo].n;
  const grave=i=>!!INST[i].r&&(i==='tc2'||i==='bai'||(INST[i].fam!=='voz'&&INST[i].fam!=='tecla'&&centro(i)<50));
- if(op.tipo==='coral'){
-  const prog=K.min?[{r:0,q:'m'},{r:3,q:'m'},{r:4,q:'7',sev:1,up:1},{r:0,q:'m'}]:(L>=2?[{r:0,q:''},{r:5,q:'m'},{r:3,q:''},{r:4,q:'7',sev:1},{r:0,q:''}]:[{r:0,q:''},{r:3,q:''},{r:4,q:''},{r:0,q:''}]);
-  const dur=op.ritmo==='m'?8:16, rep=op.ritmo==='m'?2:1;
+ const avisosAq=[]; let KF=K;
+ if(ehCoral){
+  /* no tom menor, quem não tem versão menor é feito no maior da mesma tônica */
+  let Kc=K; if(K.min&&!T.me){Kc=KEYS.find(k=>!k.min&&mod(altura(k,k.l+28,false).midi,12)===mod(altura(K,K.l+28,false).midi,12))||K; if(Kc!==K)avisosAq.push('Este exercício é feito em tom maior: usei '+Kc.nome+', com a mesma tônica.');}
+  const lista=(K.min&&T.me?T.me(L):T.ma(L)).map(x=>acordeGrau(Kc,x));
+
+  const Kx=Kc;
   const prev={}; pres.forEach(i=>{if(i==='gt')return;const [lo,hi]=rC(i,L);prev[i]=lo+(hi-lo)*0.5;});
   const temGrave=pres.some(grave); let t=0;
-  prog.forEach((ch,ci)=>{const fim=ci===prog.length-1, nome=nomeAc(K,ch); chords.push({mi:Math.floor(t/16),s:t%16,nome,ch});
+  lista.forEach(({ch,dur:D},ci)=>{const fim=ci===lista.length-1, base=nomeAc(Kx,ch), tons=grausAc(ch);
+   const bxG=ch.bx?tons[ch.bx]:ch.r, bn=ch.bx?altura(Kx,Kx.l+bxG+28,false,ch.alt):null, nome=base+(bn?'/'+LET[lOf(bn.d)]+(accOf(bn)>0?'#':accOf(bn)<0?'b':''):'');
+   chords.push({mi:Math.floor(t/16),s:t%16,nome,ch});
+   const dur=fim?16:(op.ritmo==='m'?D/2:D), rep=fim?1:(op.ritmo==='m'?2:1);
    const us=[];
-   pres.forEach(id=>{const tons=grausAc(ch); let n, ac;
-    if(id==='gt'){const ns=formaNotas(K,ch,nome);n=ns[0];ac=ns.slice(1);}
-    else if(id==='tc1'){const v=voicing(K,ch,prev.tc1,...rC('tc1',L));n=v[0];ac=v.slice(1);prev.tc1=(v[0].midi+v[2].midi)/2;}
-    else if(grave(id)||(!temGrave&&id===pres[pres.length-1]&&pres.length>2))n=realiza(K,ch,[ch.r],id,prev[id],L);
-    else n=realiza(K,ch,tons,id,prev[id],L,us);
+   pres.forEach(id=>{let n, ac;
+    if(id==='gt'){const ns=formaNotas(Kx,ch,base);n=ns[0];ac=ns.slice(1);}
+    else if(id==='tc1'){const v=voicing(Kx,ch,prev.tc1,...rC('tc1',L));n=v[0];ac=v.slice(1);prev.tc1=(v[0].midi+v[2].midi)/2;}
+    else if(grave(id)||(!temGrave&&id===pres[pres.length-1]&&pres.length>2))n=realiza(Kx,ch,[bxG],id,prev[id],L);
+    else n=realiza(Kx,ch,tons,id,prev[id],L,us);
     if(id!=='gt'&&id!=='tc1'){us.push(mod(n.midi,12)); prev[id]=n.midi;}
-    for(let k=0;k<(fim?1:rep);k++)lin[id].push({s:t+k*dur,dur:fim?16:dur,d:n.d,midi:n.midi,ac,syl:INST[id].fam==='voz'&&k===0?{t:'u',ini:1,fim:1}:null});});
-   t+=fim?16:dur*rep;});
+    for(let k=0;k<rep;k++)lin[id].push({s:t+k*dur,dur,d:n.d,midi:n.midi,ac,syl:INST[id].fam==='voz'&&k===0?{t:'u',ini:1,fim:1}:null});});
+   t+=dur*rep;});
+  if(t%16)pres.forEach(id=>lin[id].push({s:t,dur:16-t%16,rest:1}));
+  titulo+=' · '+Kx.nome; KF=Kx;
+ }else if(T.tipo==='linha'){
+  /* linhas melódicas em uníssono (cada um na sua oitava) */
+  const gs=LINHAS_AQ[op.tipo](), DYN=['pp','mp','f','p'];
+  pres.forEach(id=>{const ns=linhaPara(K,id,L,gs);
+   if(op.tipo==='nota'){ns.forEach((n,i)=>lin[id].push({s:i*16,dur:16,d:n.d,midi:n.midi,dyn:DYN[i]}));return;}
+   const t=toca(id,ns,0); lin[id].push({s:t,dur:16-(t%16)||16,d:ns[ns.length-1].d,midi:ns[ns.length-1].midi});});
+  titulo+=' · '+K.nome;
+ }else if(T.tipo==='tercas'){
+  /* os naipes agudos fazem a escala uma terça acima dos graves */
+  const ord=pres.slice().sort((a,b)=>centro(a)-centro(b)), cima=new Set(ord.slice(Math.floor(ord.length/2)));
+  if(pres.length<2)avisosAq.push('Com um só instrumento, a escala em terças sai como escala simples: junte outro naipe para ouvir as terças.');
+  const base=[0,1,2,3,4,5,6,7,6,5,4,3,2,1,0];
+  pres.forEach(id=>{const up=cima.has(id)&&pres.length>1, ns=linhaPara(K,id,L,base.map(g=>g+(up?2:0)));
+   const t=toca(id,ns,0); lin[id].push({s:t,dur:16-(t%16)||16,d:ns[ns.length-1].d,midi:ns[ns.length-1].midi});});
   titulo+=' · '+K.nome;
  }else{
   let k=0;
@@ -1490,7 +1563,7 @@ function aquecimento(op){
  const nM=Math.ceil(total/16), mlens=Array(nM).fill(16), parts={};
  pres.forEach(id=>{const ev=lin[id].slice(); const fim=ev.length?ev[ev.length-1].s+ev[ev.length-1].dur:0;
   if(fim<nM*16)ev.push({s:fim,dur:nM*16-fim,rest:1}); parts[id]=corta(ev,nM);});
- const a=finaliza({titulo,K,num:4,den:4,bpm:op.bpm,mlens,pickup:false,ids:pres,parts,chords,L,donos:[],letra:op.tipo==='coral',avisos:[]});
+ const a=finaliza({titulo,K:KF,num:4,den:4,bpm:op.bpm,mlens,pickup:false,ids:pres,parts,chords,L,donos:[],letra:ehCoral,avisos:avisosAq});
  if(todos.some(i=>INST[i].fam==='perc'))a.avisos.push('A percussão corporal descansa nos aquecimentos de escala: use as cartas de ritmo da aba Jogos.');
  return a;}
 /* corta uma linha contínua em compassos, ligando o que atravessa a barra */
@@ -2337,17 +2410,20 @@ function refazAq(){
  const pres=formaAtual(), auto=tomBom(pres,st.L);
  const tons=KEYS.map(k=>k.id);
  const tom=aq.tom==='auto'?auto:aq.tom;
- $('#aqTipo').innerHTML=Object.entries(TIPOS_AQ).map(([k,v])=>'<button type="button" class="chip" data-t="'+k+'" aria-pressed="'+(aq.tipo===k)+'">'+v.n+'</button>').join('');
+ if(!TIPOS_AQ[aq.tipo])aq.tipo='unis';
+ const recom={1:'inicial',2:'basico',3:'inter'}[st.L];
+ $('#aqTipo').innerHTML=ETAPAS_AQ.map(([e,n])=>'<div class="etapaAq"><b>'+n+(e===recom?' <small>· para o nível '+st.L+'</small>':'')+'</b><div class="chips">'+Object.entries(TIPOS_AQ).filter(([k,v])=>v.e===e).map(([k,v])=>'<button type="button" class="chip" data-t="'+k+'" aria-pressed="'+(aq.tipo===k)+'">'+v.n+'</button>').join('')+'</div></div>').join('');
  $('#aqDica').textContent=TIPOS_AQ[aq.tipo].d;
  $('#aqTom').innerHTML='<option value="auto">Automática ('+KEY(auto).nome+')</option>'+tons.map(id=>'<option value="'+id+'">'+KEY(id).nome+'</option>').join(''); $('#aqTom').value=aq.tom;
- const rs=aq.tipo==='coral'?['sb','m']:aq.tipo==='canone'?['m','sm','tatiti','titi']:Object.keys(RITMOS);
+ const TT=TIPOS_AQ[aq.tipo], ehC=TT.tipo==='coral';
+ const rs=ehC?['sb','m']:aq.tipo==='nota'?['sb']:aq.tipo==='canone'?['m','sm','tatiti','titi']:(aq.tipo==='triades'||aq.tipo==='tetrades')?['sm','tatiti','titi']:Object.keys(RITMOS);
  if(!rs.includes(aq.ritmo))aq.ritmo=rs.includes('sm')?'sm':rs[0];
- $('#aqRitmo').innerHTML=rs.map(k=>'<button type="button" class="chip" data-r="'+k+'" aria-pressed="'+(aq.ritmo===k)+'">'+(aq.tipo==='coral'?(k==='sb'?'Um acorde por compasso':'Cada acorde duas vezes'):RITMOS[k].n)+'</button>').join('');
+ $('#aqRitmo').innerHTML=rs.map(k=>'<button type="button" class="chip" data-r="'+k+'" aria-pressed="'+(aq.ritmo===k)+'">'+(ehC?(k==='sb'?'Como escrito':'Cada acorde duas vezes'):RITMOS[k].n)+'</button>').join('');
  $('#aqBpm').value=aq.bpm; $('#aqBpmV').textContent=aq.bpm;
  if(!pres.some(i=>INST[i]&&INST[i].fam!=='perc')){$('#aqPapel').innerHTML='<p style="margin:20px;color:#555">Inclua na formação pelo menos um instrumento ou uma voz.</p>';return;}
  const a=aquecimento({tipo:aq.tipo,tom,ritmo:aq.ritmo,bpm:aq.bpm,L:st.L,forma:pres});
- $('#aqResumo').textContent=TIPOS_AQ[aq.tipo].n+' · '+KEY(tom).nome+' · '+(aq.tipo==='coral'?'acordes':RITMOS[aq.ritmo].n);
- $('#aqTit').textContent=TIPOS_AQ[aq.tipo].n; $('#aqMeta').innerHTML='<b>'+esc(KEY(tom).nome)+'</b> (som real) · 4/4 · nível '+st.L;
+ $('#aqResumo').textContent=TT.n+' · '+a.K.nome+' · '+(ehC?'acordes':RITMOS[aq.ritmo].n);
+ $('#aqTit').textContent=TT.n; $('#aqMeta').innerHTML='<b>'+esc(a.K.nome)+'</b> (som real) · 4/4 · nível '+st.L+' · etapa '+ETAPAS_AQ.find(x=>x[0]===TT.e)[1].toLowerCase();
  palcoAq.mostra(a);
  const av=$('#aqAvisos'); av.hidden=!a.avisos.length; av.className='avisos'; av.innerHTML=a.avisos.length?'<p><b>Repare:</b></p><ul>'+a.avisos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';}
 $('#aqTipo').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;aq.tipo=b.dataset.t;refazAq();});
