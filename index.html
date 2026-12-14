@@ -607,6 +607,19 @@ table.tr th{color:var(--muted);font-size:13px}
    ============================================================ */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const ASSINA='Reuel Gomes da Silva';
+/* quem é o autor da obra: o compositor (com a letra, quando há) e a edição de onde veio;
+   o Coletivos aparece só como arranjo */
+function autorObra(src){if(!src)return null; const g=src.g||'', ps=g.split(' · ').map(x=>x.trim());
+ if(src.id==='custom')return {autor:src.au||'',extra:''};
+ if(!src.grp)return {autor:'Tradicional (domínio público)',extra:src.p?'Fonte: Música na escola primária, p. '+src.p:''};
+ let autor=ps[1]||''; const cmp=(src.ci!=null&&typeof ACERVO!=='undefined'&&ACERVO.comp[src.ci])?ACERVO.comp[src.ci]:null;
+ if(!autor||/edição Musica Brasilis/.test(autor))autor=cmp?cmp[1]+(cmp[2]?' ('+cmp[2]+')':''):'';
+ if(/^Anônimo$/.test(autor)&&cmp)autor=cmp[1];
+ autor=autor?autor.charAt(0).toUpperCase()+autor.slice(1):'';
+ const letra=ps.find(x=>/^letra (em [^ ]+ )?de /i.test(x)), obraM=src.grp==='tq'?ps[0]:'', ed=ps.find(x=>/edição Musica Brasilis/.test(x));
+ const extra=[obraM,letra?letra.charAt(0).toUpperCase()+letra.slice(1):'',ed?'Edição: Instituto Musica Brasilis (CC BY-SA 4.0)':''].filter(Boolean).join(' · ');
+ return {autor,extra};}
+const ARR_TXT='Arranjo: Coletivos ('+ASSINA+')';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mod=(a,n)=>((a%n)+n)%n;
 const NAT=[0,2,4,5,7,9,11], LET='CDEFGAB', PT=['Dó','Ré','Mi','Fá','Sol','Lá','Si'];
@@ -1382,7 +1395,7 @@ function arranja(song,op){
  pres.forEach(id=>parts[id]=parts[id].map((evs,mi)=>limpa(evs,mel[mi].len)));
  const orq=orquestra(parts,pres,mel,song,L,mvoz,donos);
  if(vozes.length&&!song.letra)avisos.push('A letra desta canção ainda não está alinhada nota a nota: o coro canta em "lu" ou com a letra, à sua maneira.');
- return finaliza({titulo:song.titulo,K,num:song.num,den:song.den,bpm:op.bpm,mlens:mel.map(m=>m.len),pickup:mel[0].pickup,rep:song.rep&&song.rep.some(Boolean)?song.rep:null,
+ return finaliza({obra:autorObra(song.src),titulo:song.titulo,K,num:song.num,den:song.den,bpm:op.bpm,mlens:mel.map(m=>m.len),pickup:mel[0].pickup,rep:song.rep&&song.rep.some(Boolean)?song.rep:null,
   ids:pres,parts,chords:segs.filter(g=>g.nome).map(g=>({mi:g.mi,s:g.s,nome:g.nome,ch:g.ch})),L,orq,
   donos,dobras,rev:op.mel==='rev',letra:song.letra,papeis:papeis(dono(0)),mvoz,avisos});}
 /* ---- orquestração (a partir de N. Rimsky-Korsakov, Princípios de orquestração, 1913):
@@ -1650,7 +1663,7 @@ function sinaisABC(R){
 function geraABC(a,ids,MPL,op={}){
  const h=['X:1'];
  if(op.titulo!==false)h.push('T:'+a.titulo.replace(/\n/g,' '));
- if(op.titulo!==false&&op.assina!==false)h.push('C:Coletivos · '+ASSINA);
+ if(op.titulo!==false&&op.assina!==false){const ob=a.obra; if(ob&&ob.autor)h.push('C:'+ob.autor); if(ob&&ob.extra)h.push('C:'+ob.extra); h.push('C:'+(ob?ARR_TXT:'Exercício: Coletivos ('+ASSINA+')'));}
  if(op.sub)h.push('T:'+op.sub);
  h.push('M:'+a.num+'/'+a.den,'L:1/16',(a.P===6?'Q:3/8=':'Q:1/4=')+a.bpm);
  if(ids.length>1){const g=GRUPOS.map(gr=>gr.filter(i=>ids.includes(i))).filter(x=>x.length).map(x=>x.length>1?(x[0]==='tc1'?'{'+x.join(' ')+'}':'['+x.join(' ')+']'):x[0]);
@@ -1686,7 +1699,7 @@ function transpXML(tr){if(!tr[0]&&!tr[1])return '';const oc=Math.trunc(tr[0]/7),
  return '<transpose><diatonic>'+(-dd)+'</diatonic><chromatic>'+(-cs)+'</chromatic>'+(oc?'<octave-change>'+(-oc)+'</octave-change>':'')+'</transpose>';}
 function geraXML(a,ids){
  let x='<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="4.0">\n';
- x+='<work><work-title>'+xe(a.titulo)+'</work-title></work>\n<identification><creator type="arranger">'+xe(ASSINA)+' (Coletivos)</creator><rights>Coletivos · '+xe(ASSINA)+' · reuel.aulas@gmail.com</rights><encoding><software>Coletivos</software></encoding></identification>\n<part-list>\n';
+ x+='<work><work-title>'+xe(a.titulo)+'</work-title></work>\n<identification>'+(a.obra&&a.obra.autor?'<creator type="composer">'+xe(a.obra.autor)+'</creator>':'')+'<creator type="arranger">Coletivos ('+xe(ASSINA)+')</creator><rights>Coletivos · '+xe(ASSINA)+' · reuel.aulas@gmail.com</rights><encoding><software>Coletivos</software></encoding></identification>\n<part-list>\n';
  ids.forEach((id,k)=>{const I=INST[id],ch=I.fam==='perc'?10:(k%15<9?k%15+1:k%15+2);
   x+='<score-part id="P'+(k+1)+'"><part-name>'+xe(I.nome)+'</part-name><part-abbreviation>'+xe(I.curto)+'</part-abbreviation><score-instrument id="P'+(k+1)+'-I1"><instrument-name>'+xe(I.nome)+'</instrument-name></score-instrument><midi-instrument id="P'+(k+1)+'-I1"><midi-channel>'+ch+'</midi-channel>'+(I.fam==='perc'?'':'<midi-program>'+(I.prog+1)+'</midi-program>')+'</midi-instrument></score-part>\n';});
  x+='</part-list>\n';
@@ -1754,7 +1767,7 @@ function geraMIDI(a,ids){
  const T=120, tempo=Math.round(60000000/(a.P===6?a.bpm*1.5:a.bpm)), tr=[];
  tr.push(trilha([[0,[0xFF,0x51,3,(tempo>>16)&255,(tempo>>8)&255,tempo&255]],[0,[0xFF,0x58,4,a.num,Math.log2(a.den),24,8]]]));
  ids.forEach((id,k)=>{const I=INST[id],ch=I.fam==='perc'?9:(k%15<9?k%15:k%15+1),nm=[...new TextEncoder().encode(I.nome)];
-  const ev=[[0,[0xFF,0x03,nm.length,...nm]]]; if(k===0){const cp=[...new TextEncoder().encode('Coletivos - '+ASSINA)]; ev.push([0,[0xFF,0x02,cp.length,...cp]]);} if(I.fam!=='perc')ev.push([0,[0xC0|ch,I.prog]]);
+  const ev=[[0,[0xFF,0x03,nm.length,...nm]]]; if(k===0){const cp=[...new TextEncoder().encode((a.obra&&a.obra.autor?a.obra.autor+' / ':'')+(a.obra?ARR_TXT:'Coletivos ('+ASSINA+')'))]; ev.push([0,[0xFF,0x02,cp.length,...cp]]);} if(I.fam!=='perc')ev.push([0,[0xC0|ch,I.prog]]);
   eventosDe(a,id).forEach(e=>{const ns=e.pc?[PERC_MIDI[e.pc]]:e.midis;
    ns.forEach((p,j)=>{const st=e.t*T+(e.gt?j*8:0);ev.push([st,[0x90|ch,p,Math.min(127,Math.round((e.pc?96:84)*(e.v||1)))]],[e.t*T+e.dur*T-12,[0x80|ch,p,0]]);});});
   tr.push(trilha(ev));});
@@ -1962,7 +1975,7 @@ function folhas(a,sub){
  const pags=[{t:'Grade',h:svgDe(a.ids,a.ids.length>8?3:4)}].concat(vistas.map(id=>({t:nomeVista(id)+(INST[id].tr[1]&&INST[id].fam!=='corda'&&INST[id].fam!=='voz'&&id!=='gt'?' · parte transposta':''),h:svgDe(vistaIds(a,id),5)})));
  tmp.remove();
  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(a.titulo)+' · grade e partes</title><style>body{font-family:Nunito,Arial,sans-serif;margin:0;color:#111}.f{padding:14mm 12mm;page-break-after:always;break-after:page}.f h2{font-size:15px;margin:0 0 6px;color:#0F5E63;letter-spacing:.02em}.f svg{max-width:100%;height:auto}footer{font-size:10px;color:#666;margin-top:8px}@media screen{.f{max-width:800px;margin:0 auto;border-bottom:1px dashed #bbb}}</style></head><body>'
-  +pags.map(p=>'<section class="f"><h2>'+esc(p.t)+'</h2>'+p.h+'<footer>Coletivos · '+esc(ASSINA)+' · '+esc(a.K.nome)+' (som real) · nível '+a.L+'</footer></section>').join('')+'</body></html>';}
+  +pags.map(p=>'<section class="f"><h2>'+esc(p.t)+'</h2>'+p.h+'<footer>'+(a.obra&&a.obra.autor?esc(a.obra.autor)+' · ':'')+esc(ARR_TXT)+' · '+esc(a.K.nome)+' (som real) · nível '+a.L+'</footer></section>').join('')+'</body></html>';}
 /* PDF em A4: cada sistema inteiro numa página, sem cortar pautas */
 function carregaScript(src,ok){return new Promise((res,rej)=>{if(ok())return res();const s=document.createElement('script');s.src=src;s.onload=()=>ok()?res():rej(new Error('lib'));s.onerror=rej;document.head.appendChild(s);});}
 async function libsPDF(){
@@ -2006,7 +2019,7 @@ async function geraPDF(a,vistas,subDe){
    const [y0,y1]=pags[p]; if(pag++)doc.addPage();
    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(15,94,99);doc.text(latin(v.t)+(pags.length>1?' ('+(p+1)+'/'+pags.length+')':''),M,M+3);
    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110,110,110);
-   doc.text(latin('Coletivos · '+ASSINA+' · '+a.titulo+' · '+a.K.nome+' (som real) · nível '+a.L),M,297-M+2);
+   doc.text(latin(a.titulo+(a.obra&&a.obra.autor?' · '+a.obra.autor:'')+' · '+(a.obra?ARR_TXT:'Coletivos ('+ASSINA+')')+' · '+a.K.nome+' (som real) · nível '+a.L),M,297-M+2);
    doc.text(String(pag),210-M,297-M+2,{align:'right'});
    doc.saveGraphicsState(); doc.rect(M,TOPO,W,(y1-y0)*k,null); doc.clip(); doc.discardPath();
    await S2P(svg,doc,{x:X,y:TOPO-y0*k,width:wpx*k,height:hpx*k});
@@ -2557,13 +2570,14 @@ function abrePartitura(texto,nomeArq){
  const tx=q=>{const e=doc.querySelector(q);return e?e.textContent.trim():'';};
  let titulo=tx('work > work-title')||tx('movement-title');
  if(!titulo){const c=[...doc.querySelectorAll('credit')].find(c=>{const t=c.querySelector('credit-type');return t&&t.textContent.trim()==='title';});if(c)titulo=c.querySelector('credit-words').textContent.trim();}
+ const compositor=tx('identification > creator[type="composer"]')||(()=>{const c=[...doc.querySelectorAll('credit')].find(c=>{const t=c.querySelector('credit-type');return t&&t.textContent.trim()==='composer';});return c?c.querySelector('credit-words').textContent.trim():'';})();
  if(!titulo)titulo=String(nomeArq||'Partitura').replace(/\.(musicxml|mxl|xml)$/i,'').replace(/[_]+/g,' ');
  const partes=[...doc.querySelectorAll('part-list > score-part')].map(sp=>{const id=sp.getAttribute('id');
   const pt=doc.querySelector('part[id="'+CSS.escape(id)+'"]');
   const notas=pt?[...pt.querySelectorAll('note')].filter(n=>n.querySelector('pitch')).length:0;
   return {id,nome:(sp.querySelector('part-name')||{}).textContent||id,letra:!!(pt&&pt.querySelector('lyric text')),notas};}).filter(p=>p.notas>0);
  if(!partes.length)throw new Error('A partitura não tem notas com altura definida.');
- return {doc,titulo,partes};}
+ return {doc,titulo,partes,compositor};}
 /* barras de repetição, casas e sinais (D.C., D.S., Fine, Coda) do MusicXML */
 function lerBarra(el,info){
  const loc=el.getAttribute('location')||'right', r=el.querySelector('repeat'), en=el.querySelector('ending'), st=(el.querySelector('bar-style')||{}).textContent||'';
@@ -2596,6 +2610,7 @@ function aparaCompassos(n,max){
  while(out.length&&(BARRA_RE.test(out[out.length-1])&&out[out.length-1]!==':|'||out[out.length-1]==='/'||/^\[\d/.test(out[out.length-1])))out.pop();
  return out.join(' ').replace(/^(\/\s*)+/,'').trim();}
 function extraiParte(doc,pid,titulo){
+ const compositor=(()=>{const e=doc.querySelector('identification > creator[type="composer"]');return e?e.textContent.trim():'';})();
  const part=doc.querySelector('part[id="'+CSS.escape(pid)+'"]'); const avisos=new Set();
  let div=1,fifths=null,mode='',num=null,den=null,trD=0,trC=0,voz=null,aprox=false;
  const evs=[]; let t16=0, primeiro=true, mudouC=false, mudouK=false, acordes=false, vozes=false;
@@ -2714,7 +2729,7 @@ function extraiParte(doc,pid,titulo){
  // o primeiro "|" com primeiro compasso cheio vira barra comum; frases a cada 4 compassos
  const n=toks.join(' ').replace(/(\| \/ )+$/,'').replace(/(^|\s)\|\s*$/,'').trim();
  const l=temLetra?sil.join(' '):'';
- return {src:{id:'custom',t:titulo,tom,c:num+'/'+den,n,l,g:'Partitura importada (MusicXML)'},avisos:[...avisos]};}
+ return {src:{id:'custom',t:titulo,tom,c:num+'/'+den,n,l,g:'Partitura importada (MusicXML)',au:compositor},avisos:[...avisos]};}
 let imp=null;
 function usaImportada(pid){
  const {src,avisos}=extraiParte(imp.doc,pid,imp.titulo);
