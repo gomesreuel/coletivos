@@ -610,6 +610,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <p>Teclado: na parte do teclado, o dedilhado sugerido (mão direita em cima, esquerda embaixo) segue F. Beyer, <i>Escola preparatória do piano</i>, Op. 101: a mão parada numa posição de cinco dedos, um dedo para cada tecla, mudando de posição só quando a música sai do alcance; nas escalas, a passagem do polegar (direita 1-2-3, 1-2-3-4, 5; esquerda 5-4-3-2-1, 3-2-1) e, nos arpejos, a mão aberta (1-2-3-5 e 5-4-2-1). Embaixo da parte, o teclado desenhado com as teclas de cada mão. No caderno do aluno de teclado, um roteiro de estudo a partir de Beyer: posição da mão, legato, devagar e por igual, mãos separadas e depois juntas.</p>
  <p>Violão: a partir de D. Aguado, <i>Novo método para violão</i> (1843). No grupo de violões (vozes de uma nota só), a parte traz o dedilhado da mão esquerda na primeira posição (um dedo para cada casa, mudando para a V posição quando a nota sobe), as notas na cor da corda e, embaixo de cada nota, a mão direita: p (polegar) nos bordões e i e m (indicador e médio) alternados nas cordas agudas, como Aguado ensina; embaixo da parte, o braço com as seis cordas. Na parte de cifras e batida, o guia traz o desenho de cada acorde (também os diminutos e meio-diminutos) e as orientações de Aguado para as duas mãos.</p>
  <p>Clarinete: a partir de A. Magnani, <i>Método completo de clarinete</i> (sistema Boehm, Paris, Evette &amp; Schaeffer). A parte e o caderno do clarinete trazem a digitação de cada nota escrita (chave de registro, polegar e os três furos de cada mão), os registros usados (grave, garganta, clarim) e os passos de estudo de Magnani: postura, embocadura, ataque com a língua e a chave de registro, que faz a mesma digitação soar uma 12ª acima.</p>
+ <p>Trompete: a partir de J.-B. Arban, <i>Grande método completo de cornet à pistons</i> (Paris, Escudier). A parte e o caderno do trompete trazem os pistos de cada nota escrita, as notas que mudam só pelos lábios (mesmo pisto), as que pedem a bomba do 3º pisto e os passos de Arban: bocal, respiração, ataque com "tu" e "du", agudo e grave pela tensão dos lábios.</p>
  <h3>Autoria e licença</h3>
  <p>Concepção e autoria: Reuel Gomes da Silva. Contato: reuel.aulas@gmail.com. Código sob licença MIT; textos e materiais didáticos sob CC BY-SA 4.0. Partituras renderizadas com abcjs (licença MIT).</p>
 </div>
@@ -1622,7 +1623,7 @@ function aquecimento(op){
  /* nenhuma voz abaixo da corda mais grave do instrumento: num naipe de um só instrumento
     (quatro violinos, três contrabaixos…) a voz grave sobe uma oitava inteira, se couber,
     ou só as notas que o instrumento não alcança */
- pres.forEach(id=>{const I=INST[id]; const doce=I.fam==='doce'||baseCl(id); if(!I.soltas&&!doce)return; const tr=I.tr?I.tr[1]:0, piso=(I.soltas?I.soltas[0]:I.r[3][0])-tr;
+ pres.forEach(id=>{const I=INST[id]; const doce=I.fam==='doce'||baseCl(id)||baseTpt(id); if(!I.soltas&&!doce)return; const tr=I.tr?I.tr[1]:0, piso=(I.soltas?I.soltas[0]:I.r[3][0])-tr;
   /* a flauta doce também tem teto: acima do dó superagudo, a nota desce uma oitava */
   if(doce){const teto=I.r[3][1]-tr; lin[id]=lin[id].map(e=>{if(e.rest||e.midi==null||e.midi<=teto)return e; const x={...e}; while(x.midi>teto){x.midi-=12;x.d-=7;} return x;});}
   const ns=lin[id].filter(e=>!e.rest&&e.midi!=null); if(!ns.length)return;
@@ -2212,12 +2213,40 @@ function desenhaDigitacoesCl(doc,x,y,larg,notas,T,COR,cabe,nova){
    if(g&&g.k){doc.setFont('helvetica','normal');doc.setFontSize(5.6);doc.setTextColor(90,90,90);doc.text(doc.splitTextToSize?doc.splitTextToSize(T(g.k),cw-1).slice(0,3):[T(g.k)],cx,yy+27.2,{align:'center'});}});
   yy+=h;}
  return yy;}
+
+/* ============================================================
+   Trompete em Si♭: pistos pela nota escrita.
+   A partir de J.-B. Arban, Grande método completo de cornet à pistons (Paris, Escudier).
+   '0' = nenhum pisto; '13' = 1º e 3º juntos. Notas com a mesma digitação mudam só pela pressão dos lábios.
+   ============================================================ */
+const DIG_TPT=(()=>{const t='123 13 23 12 1 2 0 123 13 23 12 1 2 0 23 12 1 2 0 12 1 2 0 1 2 0 23 12 1 2 0 12 1 2 0 1 2 0 23 12 1 2 0'.split(' '), d={};
+ t.forEach((v,i)=>{d[54+i]=v;}); return d;})();
+const BOMBA_TPT=new Set([54,55,61,62]);
+const baseTpt=id=>!!(id&&INST[id]&&(id==='tpt'||INST[id].base==='tpt'));
+function desenhaPistos(doc,x,y,v,COR){const r=2.1;
+ [1,2,3].forEach((n,i)=>{const cx=x+(i-1)*5.4, on=v.includes(String(n));
+  doc.setDrawColor(40,40,40);doc.setLineWidth(0.25);doc.setFillColor(...(on?COR:[255,255,255]));doc.circle(cx,y,r,'FD');
+  doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(...(on?[255,255,255]:[90,90,90]));doc.text(String(n),cx,y+0.8,{align:'center'});});}
+function desenhaDigitacoesTpt(doc,x,y,larg,notas,T,COR,cabe,nova){
+ const cw=19, porLinha=Math.max(1,Math.floor(larg/cw)); let yy=y;
+ for(let i=0;i<notas.length;i+=porLinha){const lin=notas.slice(i,i+porLinha), h=19;
+  if(cabe&&yy+h>297-16-6){nova(); yy=16+4;}
+  lin.forEach((q,k)=>{const cx=x+k*cw+cw/2, g=DIG_TPT[q.midi];
+   if(g==null){doc.setFont('helvetica','italic');doc.setFontSize(6.5);doc.setTextColor(150,60,30);doc.text(T('veja a tabela'),cx,yy+4,{align:'center'});}
+   else desenhaPistos(doc,cx,yy+3,g,COR);
+   doc.setFont('helvetica','bold');doc.setFontSize(7.8);doc.setTextColor(40,40,40);doc.text(T(q.nome),cx,yy+9.5,{align:'center'});
+   doc.setFont('helvetica','normal');doc.setFontSize(5.8);doc.setTextColor(90,90,90);
+   doc.text(T(g==null?'':g==='0'?'solta (sem pisto)':BOMBA_TPT.has(q.midi)?'puxe a bomba do 3º':''),cx,yy+12.4,{align:'center'});});
+  yy+=h;}
+ return yy;}
+function mesmaDigTpt(nc){const g={}; nc.forEach(q=>{const v=DIG_TPT[q.midi]; if(v!=null)(g[v]=g[v]||[]).push(q.nome);});
+ return Object.entries(g).filter(([,l])=>l.length>1).map(([v,l])=>(v==='0'?'solta':v.split('').join('+'))+': '+l.join(', '));}
 /* ============================================================
    Dedilhado e guia do instrumento nas partes (tela e PDF)
    ============================================================ */
 let DED=(()=>{try{return localStorage.getItem('col_ded')!=='0';}catch(e){return true;}})();
 const salvaDed=()=>{try{localStorage.setItem('col_ded',DED?'1':'0');}catch(e){}};
-const temGuia=id=>!!(id&&id!=='grade'&&INST[id]&&(baseCorda(id)||baseDoce(id)||baseCl(id)||id==='tc1'||id==='tc2'||id==='gt'));
+const temGuia=id=>!!(id&&id!=='grade'&&INST[id]&&(baseCorda(id)||baseDoce(id)||baseCl(id)||baseTpt(id)||id==='tc1'||id==='tc2'||id==='gt'));
 /* a parte com o dedilhado (cordas) */
 const parteComDed=(a,id)=>!DED?a:baseCorda(id)?comDedilhado(a,id):(id==='tc1'||id==='tc2')?comTeclado(a):a;
 /* notas da parte na cor da corda, e os números dos dedos também */
@@ -2259,6 +2288,7 @@ function infoParte(a,aD,id){const ns=[]; (id==='tc1'?['tc1','tc2']:[id]).forEach
   r.cordas=[...new Set(us.map(q=>q.c))].sort().map(c=>cs[c]);
   const ps=new Set(); aD.parts[id].forEach(m=>m.forEach(e=>{if(e.dc&&e.ded)ps.add(e.dc.p||1);})); r.pos=[...ps].sort((p,q)=>p-q).map(p=>ROM_POS[p]||'I');}
  if((id==='tc1'||id==='tc2')&&aD!==a){r.maos=[['tc1','Mão direita'],['tc2','Mão esquerda']].filter(([k])=>aD.parts[k]).map(([k,n])=>{const us=usosTeclado(aD,k); return us.length?n+': '+us[0].nome+' a '+us[us.length-1].nome+' · posições a partir de '+posicoesMao(aD,k).join(', '):'';}).filter(Boolean);}
+ if(baseTpt(id)){const nc=notasCl(a,id); r.mesmaT=mesmaDigTpt(nc); r.bombaT=nc.filter(q=>BOMBA_TPT.has(q.midi)).map(q=>q.nome);}
  if(baseCl(id)){const nc=notasCl(a,id); r.regCl=[...new Set(nc.map(q=>regCl(q.midi)))]; r.semCl=nc.filter(q=>!DIG_CL[q.midi]).map(q=>q.nome); r.quebra=nc.some(q=>q.midi<=70)&&nc.some(q=>q.midi>=71);}
  if(baseDoce(id)){const nd=notasDoce(a,id), dv=desvioDoce(id);
   r.reg=[...new Set(nd.map(q=>{const dm=q.midi-dv; return dm<=66?'grave':dm<=75?'médio':dm<=81?'agudo':'superagudo';}))];
@@ -2266,7 +2296,7 @@ function infoParte(a,aD,id){const ns=[]; (id==='tc1'?['tc1','tc2']:[id]).forEach
  return r;}
 function guiaPDF(doc,a,aD,id,y,M,W){const inf=infoParte(a,aD,id); if(!inf)return;
  const COR=[15,94,99], T=s=>latin(String(s)).replace(/[–—]/g,'-').replace(/♯/g,'#').replace(/♭/g,'b').replace(/[𝄫𝄪]/g,'');
- const temD=(aD!==a&&(baseCorda(id)||id==='tc1'||id==='tc2'))||baseDoce(id)||baseCl(id), alt=temD?((baseDoce(id)||baseCl(id))?24+34*Math.ceil(notasDoce(a,id).length/11):24+8+(nCordas(id)-1)*14+10):18;
+ const temD=(aD!==a&&(baseCorda(id)||id==='tc1'||id==='tc2'))||baseDoce(id)||baseCl(id)||baseTpt(id), alt=temD?((baseDoce(id)||baseCl(id)||baseTpt(id))?24+34*Math.ceil(notasDoce(a,id).length/11):24+8+(nCordas(id)-1)*14+10):18;
  if(y+Math.min(alt,90)>297-M-8){doc.addPage(); y=M+6;}
  doc.setDrawColor(200,200,200);doc.setLineWidth(0.3);doc.line(M,y,M+W,y); y+=5;
  doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...COR);doc.text(T('Sua parte: '+nomeVista(id)),M,y); y+=5;
@@ -2274,12 +2304,14 @@ function guiaPDF(doc,a,aD,id,y,M,W){const inf=infoParte(a,aD,id); if(!inf)return
  const lin=['Extensão: '+inf.ext+(inf.extra.length?' ('+inf.extra.join('; ')+')':'')];
  if(inf.cordas)lin.push('Cordas: '+inf.cordas.join(', ')+' · Posições: '+inf.pos.join(' e '));
  if(inf.maos)inf.maos.forEach(t=>lin.push(t));
+ if(inf.mesmaT){if(inf.mesmaT.length)lin.push('Mesmo pisto, outra nota (muda só o lábio): '+inf.mesmaT.join(' · ')); if(inf.bombaT.length)lin.push('Puxe a bomba do 3º pisto em: '+inf.bombaT.join(', '));}
  if(inf.regCl)lin.push('Registros: '+inf.regCl.join(', ')+(inf.quebra?' · passa da garganta para o clarim (quebra), com a chave de registro':''));
  if(inf.reg)lin.push('Registros: '+inf.reg.join(', ')+(inf.pol?' · usa o polegar entreaberto (Ø)':'')+(inf.forq.length?' · forquilhas: '+inf.forq.join(', '):''));
  lin.forEach(l=>{doc.text(T(l),M,y);y+=4.6;}); y+=2;
  if(aD!==a&&baseCorda(id)){const us=usosBraco(aD,id); if(us.length){if(y+8+(nCordas(id)-1)*14+10>297-M-8){doc.addPage();y=M+6;} desenhaBraco(doc,M,y,W,id,us,T);}}
  if(baseDoce(id)){const nd=notasDoce(a,id); if(nd.length)desenhaDigitacoes(doc,M,y+2,W,nd,T,COR,true,()=>{doc.addPage();});}
  if(baseCl(id)){const nc=notasCl(a,id); if(nc.length)desenhaDigitacoesCl(doc,M,y+2,W,nc,T,COR,true,()=>{doc.addPage();});}
+ if(baseTpt(id)){const nc=notasCl(a,id); if(nc.length)desenhaDigitacoesTpt(doc,M,y+2,W,nc,T,COR,true,()=>{doc.addPage();});}
  if(inf.maos&&aD!==a){const uD=usosTeclado(aD,'tc1'), uE=usosTeclado(aD,'tc2'); if(uD.length||uE.length){if(y+40>297-M-8){doc.addPage();y=M+6;} desenhaTeclado(doc,M,y,W,uD,uE,T);}}}
 function guiaHTML(a,aD,id){
  if(id==='gt'){const ac=[...new Set(a.chords.map(c=>c.nome))];
@@ -2295,6 +2327,9 @@ function guiaHTML(a,aD,id){
  if(inf.maos){inf.maos.forEach(t=>{html+='<p>'+esc(t)+'</p>';});
   const uD=usosTeclado(aD,'tc1'), uE=usosTeclado(aD,'tc2'); if(uD.length||uE.length){const d=SvgDoc(); const h=desenhaTeclado(d,1,1,196,uD,uE,T);
    html+='<p class="leg">No teclado: as teclas da mão direita em verde-azulado e as da esquerda em ocre, com o dedo mais usado em cada uma (1 é o polegar, 5 o mínimo). Cada posição da mão cobre cinco teclas, um dedo para cada (Beyer).</p>'+d.svg(198,h+2);}}
+ if(inf.mesmaT){if(inf.mesmaT.length)html+='<p><b>Mesmo pisto, outra nota</b> (muda só a pressão dos lábios): '+esc(inf.mesmaT.join(' · '))+'</p>'; if(inf.bombaT.length)html+='<p><b>Puxe a bomba do 3º pisto</b> (essas notas saem altas): '+esc(inf.bombaT.join(', '))+'</p>';
+  const nc=notasCl(a,id); if(nc.length){const d=SvgDoc(); const yy=desenhaDigitacoesTpt(d,0,4,190,nc,T,COR,null,null);
+   html+='<p class="leg">Pistos (a partir de Arban): círculo cheio é pisto abaixado. Notas escritas.</p>'+d.svg(192,yy+2);}}
  if(inf.regCl){html+='<p><b>Registros:</b> '+esc(inf.regCl.join(', '))+(inf.quebra?' · passa da garganta para o clarim: a "quebra" (do Si♭ para o Si), com a chave de registro':'')+'</p>';
   const nc=notasCl(a,id); if(nc.length){const d=SvgDoc(); const yy=desenhaDigitacoesCl(d,0,4,190,nc,T,COR,null,null);
    html+='<p class="leg">Digitação (sistema Boehm, a partir de Magnani): o retângulo é a chave de registro e o círculo menor, à esquerda, o furo do polegar (atrás); depois, os três furos da mão esquerda e os três da direita. Cheio é fechado. A chave de registro faz a mesma digitação soar uma 12ª acima.</p>'+d.svg(192,yy+2);}}
@@ -2542,6 +2577,7 @@ async function geraCaderno(op){
       diat:'O dedilhado segue a regra da ferramenta Autônomos: na primeira posição, cada dedo toca uma nota da escala a partir da corda solta, e a corda solta é preferida ao 4.º dedo.',
       kummer:'O dedilhado segue a regra da ferramenta Autônomos, a partir de F. A. Kummer (Método de violoncelo, op. 60): na primeira posição, um semitom por dedo, com 1-2-4 ou 1-3-4; a nota meio tom acima da corda solta é tocada com o 1.º dedo recuado.',
       simandl:'O dedilhado segue a regra da ferramenta Autônomos, a partir do sistema de F. Simandl: 1-2-4, com um semitom entre cada dedo; a nota meio tom acima da corda solta é tocada com o 1.º dedo na meia posição.'})[DED_CORDAS[baseCorda(id)]]+' É uma possibilidade de estudo, não regra única: o professor pode trocar o que achar melhor.']:[]),
+   ...(baseTpt(id)?['Seu trompete em Si♭ soa um tom abaixo do que está escrito: a sua parte já vem escrita no tom do instrumento. Os quadros mostram os pistos de cada nota escrita.']:[]),
    ...(baseCl(id)?['Seu clarinete em Si♭ soa um tom abaixo do que está escrito: a sua parte já vem escrita no tom do instrumento. Os quadros de digitação mostram, para cada nota escrita, a chave de registro, o polegar e os furos das duas mãos.']:[]),
    ...(baseDoce(id)?[desvioDoce(id)?'Sua flauta doce contralto é uma flauta em fá: soa como está escrito, na clave de sol. Ela usa as mesmas posições de dedos da soprano, uma quinta abaixo: com todos os furos fechados, a soprano toca Dó e a contralto toca Fá. Por isso, cuidado ao trocar de flauta: o nome da nota muda, a posição não. Os quadros de digitação de cada exercício mostram, no sistema barroco, como fechar os furos de cada nota.':'Sua flauta doce soprano soa uma oitava acima do que está escrito: por isso a clave de sol traz um 8 em cima. Os quadros de digitação de cada exercício mostram, no sistema barroco, como fechar os furos de cada nota.']:[]),
    'Antes de tocar, leia o objetivo e o que ouvir. Durante o exercício, escute o grupo: a sua nota faz parte de um acorde ou de uma escala de todos.',
@@ -2563,6 +2599,18 @@ async function geraCaderno(op){
    if(todas.size){texto('Todas as notas deste caderno no seu braço',{tam:13,est:'bold',cor:COR,antes:4,depois:1});
     texto('Antes de começar, localize cada nota no instrumento: a cor é a corda e o número é o dedo. Os quadros de cada exercício mostram só as notas daquele exercício.',{tam:9.5,depois:2});
     cabe(8+(nCordas(id)-1)*14+12); y+=2; y+=desenhaBraco(doc,M,y,W,id,[...todas.values()],T)+3;}}
+  else if(modo!=='prof'&&baseTpt(id)){
+   /* como estudar: a partir de J.-B. Arban, Grande método completo de cornet à pistons */
+   texto('Como estudar cada exercício',{tam:13,est:'bold',cor:COR,antes:3,depois:2});
+   ['Bocal (Arban): no meio da boca, sem empurrar os lábios para a frente; puxe um pouco os cantos da boca, para o som sair aberto. Depois de colocado, o bocal não muda de lugar para subir ou descer.',
+    'Respiração: o ar entra pelos cantos da boca; a língua, encostada atrás dos dentes de cima, segura o ar como uma válvula.',
+    'Ataque: pronuncie "tu". A língua não bate, ela se retira, e o ar entra no bocal. Mais seco nas notas curtas; mais suave nas notas destacadas e ligadas entre si; "tu" na primeira e "du" nas seguintes quando há ligadura com pontos.',
+    'Agudo e grave: para subir, os lábios ficam mais tensos; para descer, o bocal apoia mais leve e os lábios relaxam. Notas com o mesmo pisto (como Dó, Sol e Dó acima, todas soltas) mudam só pelos lábios.',
+    'Afinação: Ré e Dó♯ graves (1+3 e 1+2+3) saem altos; puxe a bomba do 3º pisto. Quando os lábios cansarem, toque mais piano e descanse; nunca force o som.'].forEach((p,i)=>texto((i+1)+'. '+p,{rec:4,depois:1}));
+   const tT=new Map(); arrs.forEach(({a:ax})=>{if(!ax.ids.includes(id))return; notasCl(ax,id).forEach(q=>tT.set(q.midi,q));});
+   if(tT.size){texto('Todas as notas deste caderno no seu trompete',{tam:13,est:'bold',cor:COR,antes:4,depois:1});
+    texto('Pistos a partir de J.-B. Arban, Grande método completo de cornet à pistons (Paris, Escudier), em domínio público. As notas são as escritas na sua parte.',{tam:9.5,depois:3});
+    y=desenhaDigitacoesTpt(doc,M,y,W,[...tT.values()].sort((p,q)=>p.midi-q.midi),T,COR,cabe,nova)+3;}}
   else if(modo!=='prof'&&baseCl(id)){
    /* como estudar: a partir de A. Magnani, Método completo de clarinete, 1ª parte */
    texto('Como estudar cada exercício',{tam:13,est:'bold',cor:COR,antes:3,depois:2});
@@ -2641,6 +2689,12 @@ async function geraCaderno(op){
      doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(110,110,110);
      doc.text(T('Sistema barroco. Furo cheio: fechado; vazio: aberto; meio cheio: entreaberto (Ø é o polegar entreaberto, no registro agudo). Embaixo, os números dos furos: 0 é o polegar; 1 a 3, a mão esquerda; 4 a 7, a mão direita.'),M+18,y+3,{maxWidth:W-18});
      y+=8; y=desenhaDigitacoes(doc,M,y,W,ns,T,COR,cabe,nova)+2;}}
+   if(modo!=='prof'&&baseTpt(id)&&a.parts[id]){const nc=notasCl(a,id);
+    if(nc.length){cabe(6+19+4);
+     doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...COR);doc.text(T('Pistos'),M,y+3);
+     doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(110,110,110);
+     doc.text(T('Círculo cheio: pisto abaixado. Notas com o mesmo pisto mudam só pela pressão dos lábios (Arban).'),M+14,y+3,{maxWidth:W-14});
+     y+=7; y=desenhaDigitacoesTpt(doc,M,y,W,nc,T,COR,cabe,nova)+2;}}
    if(modo!=='prof'&&baseCl(id)&&a.parts[id]){const nc=notasCl(a,id);
     if(nc.length){cabe(6+38+4);
      doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...COR);doc.text(T('Digitação'),M,y+3);
@@ -3582,7 +3636,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','acervo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={DIG_CL,comTeclado,geraPDF,DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={DIG_TPT,DIG_CL,comTeclado,geraPDF,DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
