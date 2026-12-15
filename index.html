@@ -606,6 +606,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <p>Flauta doce: há a soprano (em dó), escrita na clave de sol com o 8 em cima (soa uma oitava acima do escrito), e a contralto (em fá), escrita como soa; as duas ficam dentro da extensão do instrumento e a contralto tem os seus tons mais confortáveis (Fá, Dó, Si♭); no caderno do aluno, cada exercício traz a digitação barroca de cada nota (furos desenhados e numerados, polegar entreaberto e forquilhas) e um roteiro de estudo de postura, respiração e articulação (TU e DU), a partir de P. Michelini, D. Castelo e L. Rónai, <i>A flauta doce da cabeça ao pé</i> (Rio de Janeiro: Escola de Música da UFRJ, 2024).</p>
  <p>Schumann, <i>Álbum para a juventude</i>, Op. 68 (1848): as 43 peças estão no acervo, com a partitura da edição Breitkopf &amp; Härtel (1887, domínio público, digitalizada pelo IMSLP) e o MusicXML de cada uma, lido automaticamente. Para arranjar, o Coletivos segue a própria proposta do autor: a melodia da mão direita, o baixo da mão esquerda e a harmonia que Schumann escreveu, lidos da partitura; a leitura automática pode ter erros, por isso confira com o original. Três peças muito polifônicas (Ecos do teatro, Tema e Pequena fuga) ficaram só no acervo, sem arranjo automático.</p>
  <p>Partes dos instrumentos: ao ver a parte de um instrumento (na tela ou no PDF), o botão "Dedilhado e guia" mostra o dedilhado sugerido nas cordas (com as arcadas e as notas na cor de cada corda) e, embaixo da partitura, a extensão da parte e o mapa das notas: o braço do instrumento nas cordas e a digitação de cada nota na flauta doce. Nos outros instrumentos, aparece a extensão da parte.</p>
+ <p>Teclado: na parte do teclado, o dedilhado sugerido (mão direita em cima, esquerda embaixo) segue F. Beyer, <i>Escola preparatória do piano</i>, Op. 101: a mão parada numa posição de cinco dedos, um dedo para cada tecla, mudando de posição só quando a música sai do alcance; nas escalas, a passagem do polegar (direita 1-2-3, 1-2-3-4, 5; esquerda 5-4-3-2-1, 3-2-1) e, nos arpejos, a mão aberta (1-2-3-5 e 5-4-2-1). Embaixo da parte, o teclado desenhado com as teclas de cada mão. No caderno do aluno de teclado, um roteiro de estudo a partir de Beyer: posição da mão, legato, devagar e por igual, mãos separadas e depois juntas.</p>
  <h3>Autoria e licença</h3>
  <p>Concepção e autoria: Reuel Gomes da Silva. Contato: reuel.aulas@gmail.com. Código sob licença MIT; textos e materiais didáticos sob CC BY-SA 4.0. Partituras renderizadas com abcjs (licença MIT).</p>
 </div>
@@ -1664,7 +1665,7 @@ function abcCompasso(evs,sig,P,acs,modo,extra){
    if(out&&!junta)out+=' ';
    const ac=(pc===0&&extra&&extra.ini?extra.ini:'')+(pc===nP-1&&extra&&extra.fim?extra.fim:'')+((k===0&&acs&&acs[s]!=null)?'"'+acs[s]+'"':''); pc++;
    const lig=(k<ps.length-1||(k===ps.length-1&&e.lig))?'-':'';
-   const dec=k===0&&!e.rest?(e.txt?'"^'+e.txt+'"':'')+(e.pos?'"^'+e.pos+'"':'')+(e.dyn?'!'+e.dyn+'!':'')+(e.ded!=null&&!e.cont?'!'+e.ded+'!':'')+(e.arco&&!e.cont?'!'+e.arco+'!':''):'';
+   const dec=k===0&&!e.rest?(e.txt?'"^'+e.txt+'"':'')+(e.pos?'"^'+e.pos+'"':'')+(e.dyn?'!'+e.dyn+'!':'')+(e.ded!=null&&!e.cont?'!'+e.ded+'!':'')+(e.arco&&!e.cont?'!'+e.arco+'!':'')+(e.dedT&&!e.cont?(e.dedB?e.dedT.slice().reverse().map(f=>'"_'+f+'"').join(''):e.dedT.slice().reverse().map(f=>'"^'+f+'"').join('')):''):'';
    if(e.rest)out+=ac+'z'+(d===1?'':d);
    else if(modo==='gt')out+=ac+dec+'B'+(d===1?'':d);
    else if(e.pc)out+=ac+dec+(e.pcs?'['+[e.pc,...e.pcs].map(p=>PERC_LETRA[p]).join('')+']':PERC_LETRA[e.pc])+(d===1?'':d);
@@ -2079,14 +2080,101 @@ async function geraPDF(a,vistas,subDe){
  }finally{tmp.remove();}
  return doc.output('blob');}
 
+
+/* ============================================================
+   Teclado: dedilhado (1 = polegar … 5 = mínimo) e o mapa das teclas.
+   A partir de F. Beyer, Escola preparatória do piano, Op. 101: a mão parada numa
+   posição de cinco dedos (na de Dó, o polegar direito no Dó central e o 5º esquerdo
+   no Dó de baixo), um dedo para cada tecla; a mão muda de posição só quando a música
+   sai do alcance dos cinco dedos.
+   ============================================================ */
+const PRETA=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
+function dedosMao(evs,dir,K){
+ const out=new Map();
+ /* escalas (seis notas ou mais em graus conjuntos): o dedilhado de escala, com a passagem do polegar
+    (mão direita 1-2-3, 1-2-3-4, 5 no alto; esquerda 5-4-3-2-1, 3-2-1), como no fim do método de Beyer */
+ const DIR=(K&&K.f===-1)?[1,2,3,4,1,2,3]:[1,2,3,1,2,3,4], ESQ=[5,4,3,2,1,3,2];
+ for(let i=0;i<evs.length;){let j=i;
+  while(j+1<evs.length&&evs[j].ns.length===1&&evs[j+1].ns.length===1&&Math.abs(evs[j+1].ns[0].d-evs[j].ns[0].d)===1)j++;
+  if(j-i+1>=6){const ds=evs.slice(i,j+1).map(x=>x.ns[0].d), mx=Math.max(...ds), mn=Math.min(...ds);
+   for(let k=i;k<=j;k++){const d=evs[k].ns[0].d, g=(((d-(K?K.l:0))%7)+7)%7; let f=dir?DIR[g]:ESQ[g];
+    if(dir&&d===mx&&f===1)f=5; if(!dir&&d===mn&&f===1)f=5; if(!dir&&d===mx&&g===0)f=1;
+    out.set(evs[k].e,{fs:[f],base:mn,dir,esc:1});}
+   i=j+1;} else i=j+1;}
+ /* arpejos (saltos de terça e quarta, até uma oitava): mão aberta sobre as notas do acorde,
+    direita 1-2-3-5 (ou 1-3-5), esquerda 5-4-2-1 (ou 5-3-1) */
+ for(let i=0;i<evs.length;){let j=i;
+  const salto=(p,q)=>{const x=Math.abs(q.ns[0].d-p.ns[0].d); return x>=2&&x<=5;};
+  while(j+1<evs.length&&!out.has(evs[j+1].e)&&evs[j].ns.length===1&&evs[j+1].ns.length===1&&salto(evs[j],evs[j+1]))j++;
+  const seg=evs.slice(i,j+1), ds=seg.map(x=>x.ns[0].d);
+  if(seg.length>=3&&!seg.some(x=>out.has(x.e))&&Math.max(...ds)-Math.min(...ds)<=7&&Math.max(...ds)-Math.min(...ds)>4){
+   const dist=[...new Set(seg.map(x=>x.ns[0].midi))].sort((p,q)=>p-q);
+   const tab=dist.length>=4?(dir?[1,2,3,5]:[5,4,2,1]):dist.length===3?(dir?[1,3,5]:[5,3,1]):(dir?[1,5]:[5,1]);
+   seg.forEach(x=>{const k=Math.min(tab.length-1,dist.indexOf(x.ns[0].midi)); out.set(x.e,{fs:[tab[k]],base:Math.min(...ds),dir});});
+   i=j+1;} else i=j+1;}
+ /* o resto: janelas de até cinco teclas brancas (passos diatônicos) */
+ let i=0;
+ while(i<evs.length){let lo=1e9,hi=-1e9,j=i;
+  while(j<evs.length){const ds=evs[j].ns.map(n=>n.d), l2=Math.min(lo,...ds), h2=Math.max(hi,...ds); if(h2-l2>4&&j>i)break; lo=l2;hi=h2;j++; if(h2-l2>4)break;}
+  let base=lo; const span=hi-lo;
+  /* polegar (mão direita) ou 5º dedo (esquerda) fora da tecla preta, quando dá */
+  const ref=evs[i].ns.find(n=>n.d===lo); if(ref&&PRETA(ref.midi)&&span<4)base=lo-1;
+  for(let k=i;k<j;k++){const e=evs[k]; if(out.has(e.e))continue;
+   if(span>4){/* acorde largo (oitava, por exemplo): os dedos das pontas e os do meio na proporção */
+    const ds=e.ns.map(n=>n.d), a0=Math.min(...ds), a1=Math.max(...ds);
+    out.set(e.e,{fs:e.ns.map(n=>{const t=(n.d-a0)/Math.max(1,a1-a0); return dir?1+Math.round(t*4):5-Math.round(t*4);}),base:a0,dir});}
+   else out.set(e.e,{fs:e.ns.map(n=>dir?n.d-base+1:5-(n.d-base)),base,dir});}
+  i=j;}
+ return out;}
+function comTeclado(a){if(!a.parts.tc1&&!a.parts.tc2)return a;
+ const parts=Object.assign({},a.parts); const pos={};
+ ['tc1','tc2'].forEach(id=>{if(!a.parts[id])return; const dir=id==='tc1';
+  const evs=[]; a.parts[id].forEach(m=>m.forEach(e=>{if(e.rest||e.pc||e.cont||e.midi==null)return; const ns=[e,...(e.ac||[])].slice().sort((p,q)=>p.midi-q.midi); evs.push({e,ns});}));
+  const mp=dedosMao(evs,dir,a.K); let ant='';
+  pos[id]=[];
+  parts[id]=a.parts[id].map(m=>m.map(e=>{const r=mp.get(e); if(!r)return e;
+   const ns=[e,...(e.ac||[])].slice().sort((p,q)=>p.midi-q.midi), chave=ns.map(n=>n.midi).join(',');
+   const fs=r.fs.map(f=>Math.max(1,Math.min(5,f)));
+   const x=Object.assign({},e,{dk:{fs,ns:ns.map(n=>({midi:n.midi,d:n.d,nome:PT[lOf(n.d)]+({'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'}[accOf(n)]||'')+oOf(n.d)})),base:r.base,dir}});
+   /* o número vai quando a nota (ou o acorde) muda; nota repetida, sem número */
+   if(chave!==ant)Object.assign(x,{dedT:fs,dedB:!dir});
+   ant=chave; return x;}));});
+ return Object.assign({},a,{parts});}
+/* as teclas usadas pela mão: tecla -> dedos usados nela */
+function usosTeclado(aK,id){const u=new Map();
+ (aK.parts[id]||[]).forEach(m=>m.forEach(e=>{if(!e.dk)return; e.dk.ns.forEach((n,i)=>{const q=u.get(n.midi)||{midi:n.midi,nome:n.nome,fs:new Set(),cont:{}}; const f=e.dk.fs[i]; q.fs.add(f); q.cont[f]=(q.cont[f]||0)+1; u.set(n.midi,q);});}));
+ return [...u.values()].sort((p,q)=>p.midi-q.midi);}
+function posicoesMao(aK,id){const vis=[]; let ant=null;
+ (aK.parts[id]||[]).forEach(m=>m.forEach(e=>{if(!e.dk)return; if(e.dk.base!==ant){ant=e.dk.base; const d=e.dk.dir?e.dk.base:e.dk.base; const nm=PT[lOf(d)]; const k=nm+oOf(d); if(!vis.includes(k))vis.push(k);}}));
+ return vis;}
+/* o teclado desenhado: as teclas da extensão usada, a mão direita em verde-azulado e a esquerda em ocre */
+function desenhaTeclado(doc,x,y,larg,uD,uE,T){
+ const todas=[...uD,...uE].map(q=>q.midi); if(!todas.length)return 0;
+ let lo=Math.min(...todas), hi=Math.max(...todas); lo=lo-((lo%12)+12)%12; hi=hi+(11-((hi%12)+12)%12);
+ const brancas=[]; for(let m=lo;m<=hi;m++)if(!PRETA(m))brancas.push(m);
+ const wk=Math.min(9,larg/brancas.length), H=30, hb=H*0.62, wb=wk*0.62;
+ const CD=[15,94,99], CE=[138,101,0], mD=new Map(uD.map(q=>[q.midi,q])), mE=new Map(uE.map(q=>[q.midi,q]));
+ const NOMES=['Dó','','Ré','','Mi','Fá','','Sol','','Lá','','Si'];
+ brancas.forEach((m,i)=>{const xx=x+i*wk, qd=mD.get(m), qe=mE.get(m);
+  doc.setDrawColor(90,90,90); doc.setLineWidth(0.3);
+  if(qd&&qe)doc.setFillColor(205,225,222); else if(qd)doc.setFillColor(198,228,226); else if(qe)doc.setFillColor(244,226,180); else doc.setFillColor(255,255,255);
+  doc.rect(xx,y,wk,H,'FD');
+  if(m%12===0){doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(110,110,110);doc.text(T('Dó'+(Math.floor(m/12)-1)),xx+wk/2,y+H+3.2,{align:'center'});}
+  [[qd,CD,0],[qe,CE,1]].forEach(([q,c,k])=>{if(!q)return; const cy=y+H-4.2-k*5.4; doc.setFillColor(...c); doc.circle(xx+wk/2,cy,2.1,'F');
+   doc.setFont('helvetica','bold');doc.setFontSize(6.6);doc.setTextColor(255,255,255);doc.text(String(q.cont?+Object.entries(q.cont).sort((p,r)=>r[1]-p[1])[0][0]:[...q.fs][0]),xx+wk/2,cy+0.85,{align:'center'});});});
+ for(let m=lo;m<=hi;m++){if(!PRETA(m))continue; const i=brancas.filter(b=>b<m).length, xx=x+i*wk-wb/2, qd=mD.get(m), qe=mE.get(m);
+  doc.setDrawColor(30,30,30); doc.setLineWidth(0.3); doc.setFillColor(30,30,30); doc.rect(xx,y,wb,hb,'FD');
+  [[qd,CD,0],[qe,CE,1]].forEach(([q,c,k])=>{if(!q)return; const cy=y+hb-3.6-k*5; doc.setFillColor(...c); doc.circle(xx+wb/2,cy,1.9,'F');
+   doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(255,255,255);doc.text(String(q.cont?+Object.entries(q.cont).sort((p,r)=>r[1]-p[1])[0][0]:[...q.fs][0]),xx+wb/2,cy+0.8,{align:'center'});});}
+ return H+5;}
 /* ============================================================
    Dedilhado e guia do instrumento nas partes (tela e PDF)
    ============================================================ */
 let DED=(()=>{try{return localStorage.getItem('col_ded')!=='0';}catch(e){return true;}})();
 const salvaDed=()=>{try{localStorage.setItem('col_ded',DED?'1':'0');}catch(e){}};
-const temGuia=id=>!!(id&&id!=='grade'&&INST[id]&&(baseCorda(id)||baseDoce(id)));
+const temGuia=id=>!!(id&&id!=='grade'&&INST[id]&&(baseCorda(id)||baseDoce(id)||id==='tc1'||id==='tc2'));
 /* a parte com o dedilhado (cordas) */
-const parteComDed=(a,id)=>DED&&baseCorda(id)?comDedilhado(a,id):a;
+const parteComDed=(a,id)=>!DED?a:baseCorda(id)?comDedilhado(a,id):(id==='tc1'||id==='tc2')?comTeclado(a):a;
 /* notas da parte na cor da corda, e os números dos dedos também */
 function pintaCordas(svg,a,aD,id,v){if(aD===a||!NOME_CORDAS[baseCorda(id)])return;
  const cs=[], so=[];
@@ -2116,7 +2204,7 @@ function SvgDoc(){const o=[]; let fz=10, est='normal', tc=[0,0,0], dc=[0,0,0], f
  return d;}
 const nomeAlt=n=>PT[lOf(n.d)]+({'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'}[accOf(n)]||'')+oOf(n.d);
 /* extensão e padrões da parte: texto e desenhos (para a tela) */
-function infoParte(a,aD,id){const ns=[]; a.parts[id].forEach(m=>m.forEach(e=>{if(!e.rest&&!e.pc&&e.midi!=null)ns.push(e);}));
+function infoParte(a,aD,id){const ns=[]; (id==='tc1'?['tc1','tc2']:[id]).forEach(k=>(a.parts[k]||[]).forEach(m=>m.forEach(e=>{if(!e.rest&&!e.pc&&e.midi!=null){ns.push(e);(e.ac||[]).forEach(n=>ns.push(n));}})));
  if(!ns.length)return null;
  const lo=ns.reduce((p,q)=>q.midi<p.midi?q:p), hi=ns.reduce((p,q)=>q.midi>p.midi?q:p), I=INST[id];
  const r={ext:nomeAlt(lo)+' a '+nomeAlt(hi), extra:[]};
@@ -2124,29 +2212,35 @@ function infoParte(a,aD,id){const ns=[]; a.parts[id].forEach(m=>m.forEach(e=>{if
  if(aD!==a&&baseCorda(id)){const us=usosBraco(aD,id), cs=NOME_CORDAS[baseCorda(id)];
   r.cordas=[...new Set(us.map(q=>q.c))].sort().map(c=>cs[c]);
   const ps=new Set(); aD.parts[id].forEach(m=>m.forEach(e=>{if(e.dc&&e.ded)ps.add(e.dc.p||1);})); r.pos=[...ps].sort((p,q)=>p-q).map(p=>ROM_POS[p]||'I');}
+ if((id==='tc1'||id==='tc2')&&aD!==a){r.maos=[['tc1','Mão direita'],['tc2','Mão esquerda']].filter(([k])=>aD.parts[k]).map(([k,n])=>{const us=usosTeclado(aD,k); return us.length?n+': '+us[0].nome+' a '+us[us.length-1].nome+' · posições a partir de '+posicoesMao(aD,k).join(', '):'';}).filter(Boolean);}
  if(baseDoce(id)){const nd=notasDoce(a,id), dv=desvioDoce(id);
   r.reg=[...new Set(nd.map(q=>{const dm=q.midi-dv; return dm<=66?'grave':dm<=75?'médio':dm<=81?'agudo':'superagudo';}))];
   r.forq=nd.filter(q=>FORQ_DOCE.has(q.midi-dv)).map(q=>q.nome); r.pol=nd.some(q=>{const d=DIG_DOCE[q.midi-dv];return d&&d[0]===.5;});}
  return r;}
 function guiaPDF(doc,a,aD,id,y,M,W){const inf=infoParte(a,aD,id); if(!inf)return;
  const COR=[15,94,99], T=s=>latin(String(s)).replace(/[–—]/g,'-').replace(/♯/g,'#').replace(/♭/g,'b').replace(/[𝄫𝄪]/g,'');
- const temD=(aD!==a&&baseCorda(id))||baseDoce(id), alt=temD?(baseDoce(id)?24+34*Math.ceil(notasDoce(a,id).length/11):24+8+3*14+10):18;
+ const temD=(aD!==a&&(baseCorda(id)||id==='tc1'||id==='tc2'))||baseDoce(id), alt=temD?(baseDoce(id)?24+34*Math.ceil(notasDoce(a,id).length/11):24+8+3*14+10):18;
  if(y+Math.min(alt,90)>297-M-8){doc.addPage(); y=M+6;}
  doc.setDrawColor(200,200,200);doc.setLineWidth(0.3);doc.line(M,y,M+W,y); y+=5;
  doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...COR);doc.text(T('Sua parte: '+nomeVista(id)),M,y); y+=5;
  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(40,40,40);
  const lin=['Extensão: '+inf.ext+(inf.extra.length?' ('+inf.extra.join('; ')+')':'')];
  if(inf.cordas)lin.push('Cordas: '+inf.cordas.join(', ')+' · Posições: '+inf.pos.join(' e '));
+ if(inf.maos)inf.maos.forEach(t=>lin.push(t));
  if(inf.reg)lin.push('Registros: '+inf.reg.join(', ')+(inf.pol?' · usa o polegar entreaberto (Ø)':'')+(inf.forq.length?' · forquilhas: '+inf.forq.join(', '):''));
  lin.forEach(l=>{doc.text(T(l),M,y);y+=4.6;}); y+=2;
  if(aD!==a&&baseCorda(id)){const us=usosBraco(aD,id); if(us.length){if(y+8+3*14+10>297-M-8){doc.addPage();y=M+6;} desenhaBraco(doc,M,y,W,id,us,T);}}
- if(baseDoce(id)){const nd=notasDoce(a,id); if(nd.length)desenhaDigitacoes(doc,M,y+2,W,nd,T,COR,true,()=>{doc.addPage();});}}
+ if(baseDoce(id)){const nd=notasDoce(a,id); if(nd.length)desenhaDigitacoes(doc,M,y+2,W,nd,T,COR,true,()=>{doc.addPage();});}
+ if(inf.maos&&aD!==a){const uD=usosTeclado(aD,'tc1'), uE=usosTeclado(aD,'tc2'); if(uD.length||uE.length){if(y+40>297-M-8){doc.addPage();y=M+6;} desenhaTeclado(doc,M,y,W,uD,uE,T);}}}
 function guiaHTML(a,aD,id){const inf=infoParte(a,aD,id); if(!inf)return '';
  const COR=[15,94,99], T=x=>String(x); let html='<div class="guiaI"><h4>Sua parte: '+esc(nomeVista(id))+'</h4><p><b>Extensão:</b> '+esc(inf.ext)+(inf.extra.length?' <span class="av">('+esc(inf.extra.join('; '))+')</span>':'')+'</p>';
  if(inf.cordas)html+='<p><b>Cordas:</b> '+esc(inf.cordas.join(', '))+' · <b>Posições:</b> '+esc(inf.pos.join(' e '))+'</p>';
  if(inf.reg)html+='<p><b>Registros:</b> '+esc(inf.reg.join(', '))+(inf.pol?' · usa o polegar entreaberto (Ø)':'')+(inf.forq.length?' · forquilhas: '+esc(inf.forq.join(', ')):'')+'</p>';
  if(aD!==a&&baseCorda(id)){const us=usosBraco(aD,id); if(us.length){const d=SvgDoc(); const h=desenhaBraco(d,2,0,190,id,us,T);
   html+='<p class="leg">No braço: cada linha é uma corda, na sua cor; o número é o dedo (0, corda solta), a tônica vem circulada e, entre dois dedos, o intervalo (½ ou T).</p>'+d.svg(200,h+2);}}
+ if(inf.maos){inf.maos.forEach(t=>{html+='<p>'+esc(t)+'</p>';});
+  const uD=usosTeclado(aD,'tc1'), uE=usosTeclado(aD,'tc2'); if(uD.length||uE.length){const d=SvgDoc(); const h=desenhaTeclado(d,1,1,196,uD,uE,T);
+   html+='<p class="leg">No teclado: as teclas da mão direita em verde-azulado e as da esquerda em ocre, com o dedo mais usado em cada uma (1 é o polegar, 5 o mínimo). Cada posição da mão cobre cinco teclas, um dedo para cada (Beyer).</p>'+d.svg(198,h+2);}}
  if(baseDoce(id)){const nd=notasDoce(a,id); if(nd.length){const d=SvgDoc(); const yy=desenhaDigitacoes(d,0,4,190,nd,T,COR,null,null);
   html+='<p class="leg">Digitação (sistema barroco): furo cheio, fechado; vazio, aberto; meio cheio, entreaberto. Os números são os furos: 0 é o polegar.</p>'+d.svg(192,yy+2);}}
  return html+'</div>';}
@@ -2399,6 +2493,20 @@ async function geraCaderno(op){
    if(todas.size){texto('Todas as notas deste caderno no seu braço',{tam:13,est:'bold',cor:COR,antes:4,depois:1});
     texto('Antes de começar, localize cada nota no instrumento: a cor é a corda e o número é o dedo. Os quadros de cada exercício mostram só as notas daquele exercício.',{tam:9.5,depois:2});
     cabe(8+3*14+12); y+=2; y+=desenhaBraco(doc,M,y,W,id,[...todas.values()],T)+3;}}
+  else if(modo!=='prof'&&id==='tc1'){
+   /* como estudar: a partir de F. Beyer, Escola preparatória do piano, Op. 101 */
+   texto('Como estudar cada exercício',{tam:13,est:'bold',cor:COR,antes:3,depois:2});
+   ['Posição da mão: os cinco dedos sobre cinco teclas vizinhas, um dedo para cada (na posição de Dó, o polegar direito no Dó central e o 5º dedo esquerdo no Dó de baixo). Os números são os dedos: 1 é o polegar, 5 o mínimo, nas duas mãos.',
+    'Legato: cada dedo só sai da tecla quando o dedo seguinte toca a próxima; para repetir a mesma tecla, levante um pouco a mão, sem endurecer o pulso.',
+    'Devagar e por igual: toque leve, sem força, contando os tempos em voz alta; acelere só quando estiver seguro.',
+    'Mãos separadas primeiro: a direita, depois a esquerda; por fim, as duas juntas.',
+    'Nas pausas, tire a mão do teclado com o pulso solto. Depois, toque com o grupo, ouvindo o acorde inteiro.'].forEach((p,i)=>texto((i+1)+'. '+p,{rec:4,depois:1}));
+   const tD=new Map(), tE=new Map(); arrs.forEach(({a:ax})=>{if(!ax.ids.includes('tc1'))return; const k=comTeclado(ax);
+    usosTeclado(k,'tc1').forEach(q=>{const o=tD.get(q.midi); if(o)Object.entries(q.cont).forEach(([f,c])=>{o.cont[f]=(o.cont[f]||0)+c;}); else tD.set(q.midi,q);});
+    usosTeclado(k,'tc2').forEach(q=>{const o=tE.get(q.midi); if(o)Object.entries(q.cont).forEach(([f,c])=>{o.cont[f]=(o.cont[f]||0)+c;}); else tE.set(q.midi,q);});});
+   if(tD.size||tE.size){texto('Todas as teclas deste caderno',{tam:13,est:'bold',cor:COR,antes:4,depois:1});
+    texto('Dedilhado a partir de F. Beyer, Escola preparatória do piano, Op. 101: a mão parada numa posição de cinco dedos, mudando de posição só quando a música sai do alcance. É uma sugestão: o professor pode ajustar.',{tam:9.5,depois:3});
+    cabe(42); y+=desenhaTeclado(doc,M,y,W,[...tD.values()],[...tE.values()],T)+4;}}
   else if(modo!=='prof'&&id&&baseDoce(id)){
    /* como estudar: a partir de A flauta doce da cabeça ao pé (Michelini, Castelo e Rónai, 2024) */
    texto('Como estudar cada exercício',{tam:13,est:'bold',cor:COR,antes:3,depois:2});
@@ -2435,7 +2543,7 @@ async function geraCaderno(op){
    if(modo!=='prof'&&id&&!marca.length)texto('(Seu instrumento não toca neste exercício: acompanhe as outras vozes.)',{est:'italic'});
    tmp.innerHTML='<div></div>';
    const mpl=6;
-   const aD=modo!=='prof'&&id?comDedilhado(a,id):a;
+   const aD=modo!=='prof'&&id?(id==='tc1'?comTeclado(a):comDedilhado(a,id)):a;
    if(aD!==a&&NOME_CORDAS[baseCorda(id)]){const us=usosBraco(aD,id);
     if(us.length){const hB=8+3*14+9+8;
      cabe(hB+4);
@@ -2451,6 +2559,12 @@ async function geraCaderno(op){
      doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(110,110,110);
      doc.text(T('Sistema barroco. Furo cheio: fechado; vazio: aberto; meio cheio: entreaberto (Ø é o polegar entreaberto, no registro agudo). Embaixo, os números dos furos: 0 é o polegar; 1 a 3, a mão esquerda; 4 a 7, a mão direita.'),M+18,y+3,{maxWidth:W-18});
      y+=8; y=desenhaDigitacoes(doc,M,y,W,ns,T,COR,cabe,nova)+2;}}
+   if(modo!=='prof'&&id==='tc1'&&aD!==a){const uD=usosTeclado(aD,'tc1'), uE=usosTeclado(aD,'tc2');
+    if(uD.length||uE.length){cabe(48);
+     doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...COR);doc.text(T('No teclado'),M,y+3);
+     doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(110,110,110);
+     doc.text(T('Mão direita em verde-azulado, esquerda em ocre; o número é o dedo (1 polegar, 5 mínimo). Na partitura, os dedos da mão direita vêm em cima e os da esquerda embaixo.'),M+22,y+3,{maxWidth:W-22});
+     y+=8; y+=desenhaTeclado(doc,M,y,W,uD,uE,T)+3;}}
    ABCJS.renderAbc(tmp.firstChild,latin(geraABC(aD,ids,mpl,{titulo:false,acordes:true})),{staffwidth:1050,paddingleft:10,paddingright:10,add_classes:true,format:FONTES});
    const svg=tmp.querySelector('svg'); if(!svg)continue;
    svg.querySelectorAll('text,tspan').forEach(n=>{if(n.childNodes.length===1&&n.firstChild.nodeType===3)n.firstChild.nodeValue=latin(n.firstChild.nodeValue);});
@@ -3370,7 +3484,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','acervo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={geraPDF,DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={comTeclado,geraPDF,DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
