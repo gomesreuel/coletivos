@@ -42,6 +42,10 @@ details.ajustes:not([open])>summary b::after{content:" ▼"}
 .soMobile{display:none!important}
 .soPc{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .zoomPc{margin-left:auto;padding-left:10px;border-left:1px solid var(--line)}
+.guia:empty{display:none}
+.guia{margin-top:12px;background:#fff;color:#111;border-radius:14px;border:1px solid var(--line);padding:14px 16px}
+.guiaI h4{margin:0 0 6px;font-size:16px;color:var(--accent)}
+.guiaI p{margin:4px 0;font-size:14.5px}.guiaI .leg{font-size:13px;color:#666;margin-top:10px}.guiaI .av{color:#b45309}
 .zoomPc .rot{font-size:13px;color:var(--muted);min-width:44px;text-align:center}
 @media(min-width:1600px){.wrap{max-width:1560px}}
 body.foco .layout{grid-template-columns:minmax(0,1fr)!important}
@@ -601,6 +605,7 @@ table.tr th{color:var(--muted);font-size:13px}
  <p>SILVA, Reuel Gomes da. <i>Coletivos | Arranjos, Jogos e Partituras para Grupos Musicais</i>. 2026. DOI: <a href="https://doi.org/10.5281/zenodo.25107685">10.5281/zenodo.25107685</a>. Disponível em: <a href="https://gomesreuel.github.io/coletivos/">gomesreuel.github.io/coletivos</a>.</p>
  <p>Flauta doce: há a soprano (em dó), escrita na clave de sol com o 8 em cima (soa uma oitava acima do escrito), e a contralto (em fá), escrita como soa; as duas ficam dentro da extensão do instrumento e a contralto tem os seus tons mais confortáveis (Fá, Dó, Si♭); no caderno do aluno, cada exercício traz a digitação barroca de cada nota (furos desenhados e numerados, polegar entreaberto e forquilhas) e um roteiro de estudo de postura, respiração e articulação (TU e DU), a partir de P. Michelini, D. Castelo e L. Rónai, <i>A flauta doce da cabeça ao pé</i> (Rio de Janeiro: Escola de Música da UFRJ, 2024).</p>
  <p>Schumann, <i>Álbum para a juventude</i>, Op. 68 (1848): as 43 peças estão no acervo, com a partitura da edição Breitkopf &amp; Härtel (1887, domínio público, digitalizada pelo IMSLP) e o MusicXML de cada uma, lido automaticamente. Para arranjar, o Coletivos segue a própria proposta do autor: a melodia da mão direita, o baixo da mão esquerda e a harmonia que Schumann escreveu, lidos da partitura; a leitura automática pode ter erros, por isso confira com o original. Três peças muito polifônicas (Ecos do teatro, Tema e Pequena fuga) ficaram só no acervo, sem arranjo automático.</p>
+ <p>Partes dos instrumentos: ao ver a parte de um instrumento (na tela ou no PDF), o botão "Dedilhado e guia" mostra o dedilhado sugerido nas cordas (com as arcadas e as notas na cor de cada corda) e, embaixo da partitura, a extensão da parte e o mapa das notas: o braço do instrumento nas cordas e a digitação de cada nota na flauta doce. Nos outros instrumentos, aparece a extensão da parte.</p>
  <h3>Autoria e licença</h3>
  <p>Concepção e autoria: Reuel Gomes da Silva. Contato: reuel.aulas@gmail.com. Código sob licença MIT; textos e materiais didáticos sob CC BY-SA 4.0. Partituras renderizadas com abcjs (licença MIT).</p>
 </div>
@@ -1955,7 +1960,7 @@ function Palco(o){
  const papel=$(o.papel), ver=$(o.ver);
  S.mostra=function(arr){S.arr=arr; if(S.ver!=='grade'&&!arr.ids.includes(S.ver))S.ver='grade'; S.botoes(); S.render();};
  S.botoes=function(){const a=S.arr;
-  ver.innerHTML='<button type="button" class="chip soMobile" data-amplo="1" aria-pressed="'+S.amplia()+'">'+(S.amplia()?'Caber na tela':'Ampliar')+'</button><button type="button" class="chip" data-v="grade" aria-pressed="'+(S.ver==='grade')+'">Grade</button>'+a.ids.filter(id=>id!=='tc2'||!a.ids.includes('tc1')).map(id=>'<button type="button" class="chip" data-v="'+id+'" aria-pressed="'+(S.ver===id)+'">'+nomeVista(id)+'</button>').join('')+'<span class="soPc zoomPc"><button type="button" class="chip" data-zoom="-1" title="Partitura menor: mais compassos por linha" aria-label="Diminuir a partitura">A−</button><span class="rot">'+Math.round(ZOOM*100)+'%</span><button type="button" class="chip" data-zoom="1" title="Partitura maior" aria-label="Aumentar a partitura">A+</button><button type="button" class="chip" data-foco="1" aria-pressed="'+document.body.classList.contains('foco')+'">'+(document.body.classList.contains('foco')?'Sair da tela cheia':'⛶ Tela cheia')+'</button></span>';}
+  ver.innerHTML='<button type="button" class="chip soMobile" data-amplo="1" aria-pressed="'+S.amplia()+'">'+(S.amplia()?'Caber na tela':'Ampliar')+'</button><button type="button" class="chip" data-v="grade" aria-pressed="'+(S.ver==='grade')+'">Grade</button>'+a.ids.filter(id=>id!=='tc2'||!a.ids.includes('tc1')).map(id=>'<button type="button" class="chip" data-v="'+id+'" aria-pressed="'+(S.ver===id)+'">'+nomeVista(id)+'</button>').join('')+((S.ver!=='grade'&&INST[S.ver]&&INST[S.ver].fam!=='perc')?'<button type="button" class="chip" data-ded="1" aria-pressed="'+DED+'" title="Mostrar o dedilhado e, embaixo da partitura, a extensão e o mapa das notas da parte">'+(temGuia(S.ver)?'Dedilhado e guia':'Guia da parte')+'</button>':'')+'<span class="soPc zoomPc"><button type="button" class="chip" data-zoom="-1" title="Partitura menor: mais compassos por linha" aria-label="Diminuir a partitura">A−</button><span class="rot">'+Math.round(ZOOM*100)+'%</span><button type="button" class="chip" data-zoom="1" title="Partitura maior" aria-label="Aumentar a partitura">A+</button><button type="button" class="chip" data-foco="1" aria-pressed="'+document.body.classList.contains('foco')+'">'+(document.body.classList.contains('foco')?'Sair da tela cheia':'⛶ Tela cheia')+'</button></span>';}
  S.ids=()=>vistaIds(S.arr,S.ver);
  PALCOS.push(S);
  /* no celular, a grade com muitas pautas é desenhada maior, com rolagem para o lado */
@@ -1963,14 +1968,19 @@ function Palco(o){
  S.render=function(){const a=S.arr; if(!a)return; const ids=S.ids(), amp=S.amplia();
   const z=(amp||window.innerWidth<=760)?1:ZOOM;
   S.MPL=amp?3:Math.min(12,Math.max(2,Math.round(mplPara(papel,ids)/z)));
-  S.abc=geraABC(a,ids,S.MPL,{sub:o.sub?o.sub(a,S.ver):'',acordes:true});
+  const sing=S.ver!=='grade'&&INST[S.ver]&&INST[S.ver].fam!=='perc', aD=sing?parteComDed(a,S.ver):a;
+  S.abc=geraABC(aD,ids,S.MPL,{sub:o.sub?o.sub(a,S.ver):'',acordes:true});
   /* a última linha estica até a margem quando já está quase cheia (e quando a obra cabe numa linha só) */
   {const nM=(a.mlens||[]).length, ult=nM%S.MPL||S.MPL; if(nM&&ult>=Math.ceil(S.MPL*0.6))S.abc=S.abc.replace(/^(X:[^\n]*\n)/,'$1%%stretchlast true\n');}
   papel.classList.toggle('amplo',amp);
-  desenha(papel,S.abc,amp?640:Math.round(larguraPara(papel,ids)/z),amp);};
+  desenha(papel,S.abc,amp?640:Math.round(larguraPara(papel,ids)/z),amp);
+  if(aD!==a){const sv=papel.querySelector('svg'); if(sv)try{pintaCordas(sv,a,aD,S.ver,ids.indexOf(S.ver));}catch(e){}}
+  let g=papel.nextElementSibling; if(!g||!g.classList.contains('guia')){g=document.createElement('div');g.className='guia';papel.after(g);}
+  try{g.innerHTML=(sing&&DED)?guiaHTML(a,aD,S.ver):'';}catch(e){g.innerHTML='';}};
  ver.addEventListener('click',e=>{const am=e.target.closest('[data-amplo]');if(am){S.amplo=!S.amplia();S.botoes();S.render();return;}
   const zb=e.target.closest('[data-zoom]');if(zb){const k=Math.max(0,Math.min(ZOOMS.length-1,ZOOMS.indexOf(ZOOM)+(+zb.dataset.zoom)));ZOOM=ZOOMS[k];salvaZoom();PALCOS.forEach(p=>{if(p.arr){p.botoes();p.render();}});return;}
   if(e.target.closest('[data-foco]')){alternaFoco();return;}
+  if(e.target.closest('[data-ded]')){DED=!DED;salvaDed();PALCOS.forEach(p=>{if(p.arr){p.botoes();p.render();}});return;}
   const b=e.target.closest('[data-v]');if(!b)return;S.ver=b.dataset.v;S.botoes();S.render();if(o.aoVer)o.aoVer(S.ver);});
  let rz=0; new ResizeObserver(()=>{const w=papel.clientWidth; if(Math.abs(w-rz)>40&&S.arr){rz=w;S.render();}}).observe(papel);
  S.tocar=function(quem){const a=S.arr,bt=$(o.btn);
@@ -2020,13 +2030,15 @@ async function geraPDF(a,vistas,subDe){
  const {jsPDF}=window.jspdf, S2P=window.svg2pdf.svg2pdf||window.svg2pdf;
  const doc=new jsPDF({unit:'mm',format:'a4'});
  const tmp=document.createElement('div'); tmp.style.cssText='position:absolute;left:-10000px;top:0;width:800px;background:#fff'; document.body.appendChild(tmp);
- const M=12, W=210-2*M, TOPO=M+7, BASE=297-M-7; let pag=0;
+ const M=12, W=210-2*M, TOPO=M+7, BASE=297-M-7; let pag=0, ultY=TOPO;
  try{
  for(const v of vistas){
   tmp.innerHTML='<div></div>';
   const mpl=v.ids.length>1?(v.ids.length>8?3:4):5;
-  ABCJS.renderAbc(tmp.firstChild,latin(geraABC(a,v.ids,mpl,{sub:subDe(v.v),acordes:true})),{staffwidth:720,paddingleft:10,paddingright:10,add_classes:true,format:FONTES});
+  const sing=v.v&&v.v!=='grade'&&INST[v.v]&&INST[v.v].fam!=='perc', aD=sing?parteComDed(a,v.v):a;
+  ABCJS.renderAbc(tmp.firstChild,latin(geraABC(aD,v.ids,mpl,{sub:subDe(v.v),acordes:true})),{staffwidth:720,paddingleft:10,paddingright:10,add_classes:true,format:FONTES});
   const svg=tmp.querySelector('svg'); if(!svg)continue;
+  if(aD!==a)try{pintaCordas(svg,a,aD,v.v,v.ids.indexOf(v.v));}catch(e){}
   svg.querySelectorAll('text,tspan').forEach(n=>{if(n.childNodes.length===1&&n.firstChild.nodeType===3)n.firstChild.nodeValue=latin(n.firstChild.nodeValue);});
   const r=svg.getBoundingClientRect(), vb=svg.viewBox&&svg.viewBox.baseVal;
   const wpx=(vb&&vb.width)||parseFloat(svg.getAttribute('width'))||r.width, hpx=(vb&&vb.height)||parseFloat(svg.getAttribute('height'))||r.height;
@@ -2060,9 +2072,84 @@ async function geraPDF(a,vistas,subDe){
    trocas.filter(({b})=>b.y>=y0&&b.y<y1).forEach(({b,t})=>{
     const yy=TOPO+(b.y-y0+b.height)*k, x=X+b.x*k;
     if(t==='8'){doc.setFont('times','bold');doc.setFontSize(Math.max(6,b.height*k*2.6));doc.text('8',x,yy);}
-    else{doc.setFont('times','bold');doc.setFontSize(10);doc.text(latin(t),x,yy);}});}}
+    else{doc.setFont('times','bold');doc.setFontSize(10);doc.text(latin(t),x,yy);}});
+   ultY=TOPO+(y1-y0)*k;}
+  /* embaixo da parte: a extensão e o mapa das notas (braço nas cordas, digitação na flauta doce) */
+  if(sing&&DED)try{guiaPDF(doc,a,aD,v.v,ultY+6,M,W);}catch(e){}}
  }finally{tmp.remove();}
  return doc.output('blob');}
+
+/* ============================================================
+   Dedilhado e guia do instrumento nas partes (tela e PDF)
+   ============================================================ */
+let DED=(()=>{try{return localStorage.getItem('col_ded')!=='0';}catch(e){return true;}})();
+const salvaDed=()=>{try{localStorage.setItem('col_ded',DED?'1':'0');}catch(e){}};
+const temGuia=id=>!!(id&&id!=='grade'&&INST[id]&&(baseCorda(id)||baseDoce(id)));
+/* a parte com o dedilhado (cordas) */
+const parteComDed=(a,id)=>DED&&baseCorda(id)?comDedilhado(a,id):a;
+/* notas da parte na cor da corda, e os números dos dedos também */
+function pintaCordas(svg,a,aD,id,v){if(aD===a||!NOME_CORDAS[baseCorda(id)])return;
+ const cs=[], so=[];
+ aD.parts[id].forEach(m=>m.forEach(e=>{const nP=divideT(e.s,e.dur,a.P).length, c=e.rest?null:(e.dc?HEX_CORDA[NOME_CORDAS[baseCorda(id)][e.dc.c]]:'#000000');for(let k=0;k<nP;k++){cs.push(c);if(c)so.push(c);}}));
+ const els=[...svg.querySelectorAll('.abcjs-note.abcjs-v'+v)], seq=els.length===cs.length?cs:els.length===so.length?so:null; if(!seq)return;
+ const pos=[];
+ els.forEach((el,k)=>{const c=seq[k]; if(!c)return; el.querySelectorAll('path,ellipse,circle').forEach(p=>{p.setAttribute('fill',c); if(p.getAttribute('stroke')&&p.getAttribute('stroke')!=='none')p.setAttribute('stroke',c);});
+  try{const b=el.getBBox(),L=(el.getAttribute('class').match(/abcjs-l(\d+)/)||[])[1];pos.push({x:b.x+b.width/2,L,c});}catch(x){}});
+ svg.querySelectorAll('.abcjs-annotation.abcjs-v'+v).forEach(t=>{if(!/^[0-4]$/.test((t.textContent||'').trim()))return;
+  try{const b=t.getBBox(),L=(t.getAttribute('class').match(/abcjs-l(\d+)/)||[])[1],cx=b.x+b.width/2; let best=null,dd=1e9;
+   pos.forEach(p=>{if(p.L===L&&Math.abs(p.x-cx)<dd){dd=Math.abs(p.x-cx);best=p;}}); if(best){t.setAttribute('fill',best.c);t.querySelectorAll('tspan').forEach(z=>z.setAttribute('fill',best.c));t.setAttribute('font-weight','bold');}}catch(x){}});}
+/* um "doc" que desenha em SVG, para reaproveitar na tela os desenhos do caderno (feitos para o PDF) */
+function SvgDoc(){const o=[]; let fz=10, est='normal', tc=[0,0,0], dc=[0,0,0], fc=[255,255,255], lw=0.2, dash=null, op=1;
+ const rgb=c=>'rgb('+c.join(',')+')', cv=document.createElement('canvas').getContext('2d');
+ const d={GState:function(x){this.op=x.opacity!=null?x.opacity:1;},
+  setGState(g){op=g.op;}, setFont(f,e){est=e||'normal';}, setFontSize(z){fz=z;}, setTextColor(...c){tc=c.length===1?[c[0],c[0],c[0]]:c;},
+  setDrawColor(...c){dc=c.length===1?[c[0],c[0],c[0]]:c;}, setFillColor(...c){fc=c.length===1?[c[0],c[0],c[0]]:c;}, setLineWidth(w){lw=w;},
+  setLineDashPattern(p){dash=p&&p.length?p.join(' '):null;},
+  getTextWidth(t){cv.font=(est.includes('bold')?'bold ':'')+(est.includes('italic')?'italic ':'')+(fz*0.3528)+'px Nunito, Helvetica, Arial'; return cv.measureText(t).width;},
+  text(t,x,y,op2={}){const an=op2.align==='center'?'middle':op2.align==='right'?'end':'start';
+   o.push('<text x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" font-size="'+(fz*0.3528).toFixed(2)+'" font-family="Nunito, Helvetica, Arial" '+(est.includes('bold')?'font-weight="700" ':'')+(est.includes('italic')?'font-style="italic" ':'')+'text-anchor="'+an+'" fill="'+rgb(tc)+'">'+esc(String(t))+'</text>');},
+  line(x1,y1,x2,y2){o.push('<line x1="'+x1.toFixed(2)+'" y1="'+y1.toFixed(2)+'" x2="'+x2.toFixed(2)+'" y2="'+y2.toFixed(2)+'" stroke="'+rgb(dc)+'" stroke-width="'+lw+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+(op<1?' stroke-opacity="'+op+'"':'')+'/>');},
+  circle(x,y,r,st){o.push('<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+r.toFixed(2)+'" fill="'+(/F/.test(st)?rgb(fc):'none')+'" stroke="'+(/D|S/.test(st)?rgb(dc):'none')+'" stroke-width="'+lw+'"/>');},
+  rect(x,y,w,h,st){if(!st)return; o.push('<rect x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+h.toFixed(2)+'" fill="'+(/F/.test(st)?rgb(fc):'none')+'" stroke="'+(/D|S/.test(st)?rgb(dc):'none')+'"/>');},
+  lines(seg,x,y,sc,st){const c=seg[0]; o.push('<path d="M'+x.toFixed(2)+' '+y.toFixed(2)+' c'+c.map(v=>v.toFixed(2)).join(' ')+'" fill="none" stroke="'+rgb(dc)+'" stroke-width="'+lw+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>');},
+  svg(w,h){return '<svg viewBox="0 0 '+w.toFixed(1)+' '+h.toFixed(1)+'" width="100%" style="max-width:'+(w*3.2).toFixed(0)+'px;display:block">'+o.join('')+'</svg>';}};
+ return d;}
+const nomeAlt=n=>PT[lOf(n.d)]+({'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'}[accOf(n)]||'')+oOf(n.d);
+/* extensão e padrões da parte: texto e desenhos (para a tela) */
+function infoParte(a,aD,id){const ns=[]; a.parts[id].forEach(m=>m.forEach(e=>{if(!e.rest&&!e.pc&&e.midi!=null)ns.push(e);}));
+ if(!ns.length)return null;
+ const lo=ns.reduce((p,q)=>q.midi<p.midi?q:p), hi=ns.reduce((p,q)=>q.midi>p.midi?q:p), I=INST[id];
+ const r={ext:nomeAlt(lo)+' a '+nomeAlt(hi), extra:[]};
+ const nv=(I.rv||I.r||{})[a.L]; if(nv&&(lo.midi<nv[0]||hi.midi>nv[1]))r.extra.push('passa da extensão sugerida para o nível '+a.L);
+ if(aD!==a&&baseCorda(id)){const us=usosBraco(aD,id), cs=NOME_CORDAS[baseCorda(id)];
+  r.cordas=[...new Set(us.map(q=>q.c))].sort().map(c=>cs[c]);
+  const ps=new Set(); aD.parts[id].forEach(m=>m.forEach(e=>{if(e.dc&&e.ded)ps.add(e.dc.p||1);})); r.pos=[...ps].sort((p,q)=>p-q).map(p=>ROM_POS[p]||'I');}
+ if(baseDoce(id)){const nd=notasDoce(a,id), dv=desvioDoce(id);
+  r.reg=[...new Set(nd.map(q=>{const dm=q.midi-dv; return dm<=66?'grave':dm<=75?'médio':dm<=81?'agudo':'superagudo';}))];
+  r.forq=nd.filter(q=>FORQ_DOCE.has(q.midi-dv)).map(q=>q.nome); r.pol=nd.some(q=>{const d=DIG_DOCE[q.midi-dv];return d&&d[0]===.5;});}
+ return r;}
+function guiaPDF(doc,a,aD,id,y,M,W){const inf=infoParte(a,aD,id); if(!inf)return;
+ const COR=[15,94,99], T=s=>latin(String(s)).replace(/[–—]/g,'-').replace(/♯/g,'#').replace(/♭/g,'b').replace(/[𝄫𝄪]/g,'');
+ const temD=(aD!==a&&baseCorda(id))||baseDoce(id), alt=temD?(baseDoce(id)?24+34*Math.ceil(notasDoce(a,id).length/11):24+8+3*14+10):18;
+ if(y+Math.min(alt,90)>297-M-8){doc.addPage(); y=M+6;}
+ doc.setDrawColor(200,200,200);doc.setLineWidth(0.3);doc.line(M,y,M+W,y); y+=5;
+ doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...COR);doc.text(T('Sua parte: '+nomeVista(id)),M,y); y+=5;
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(40,40,40);
+ const lin=['Extensão: '+inf.ext+(inf.extra.length?' ('+inf.extra.join('; ')+')':'')];
+ if(inf.cordas)lin.push('Cordas: '+inf.cordas.join(', ')+' · Posições: '+inf.pos.join(' e '));
+ if(inf.reg)lin.push('Registros: '+inf.reg.join(', ')+(inf.pol?' · usa o polegar entreaberto (Ø)':'')+(inf.forq.length?' · forquilhas: '+inf.forq.join(', '):''));
+ lin.forEach(l=>{doc.text(T(l),M,y);y+=4.6;}); y+=2;
+ if(aD!==a&&baseCorda(id)){const us=usosBraco(aD,id); if(us.length){if(y+8+3*14+10>297-M-8){doc.addPage();y=M+6;} desenhaBraco(doc,M,y,W,id,us,T);}}
+ if(baseDoce(id)){const nd=notasDoce(a,id); if(nd.length)desenhaDigitacoes(doc,M,y+2,W,nd,T,COR,true,()=>{doc.addPage();});}}
+function guiaHTML(a,aD,id){const inf=infoParte(a,aD,id); if(!inf)return '';
+ const COR=[15,94,99], T=x=>String(x); let html='<div class="guiaI"><h4>Sua parte: '+esc(nomeVista(id))+'</h4><p><b>Extensão:</b> '+esc(inf.ext)+(inf.extra.length?' <span class="av">('+esc(inf.extra.join('; '))+')</span>':'')+'</p>';
+ if(inf.cordas)html+='<p><b>Cordas:</b> '+esc(inf.cordas.join(', '))+' · <b>Posições:</b> '+esc(inf.pos.join(' e '))+'</p>';
+ if(inf.reg)html+='<p><b>Registros:</b> '+esc(inf.reg.join(', '))+(inf.pol?' · usa o polegar entreaberto (Ø)':'')+(inf.forq.length?' · forquilhas: '+esc(inf.forq.join(', ')):'')+'</p>';
+ if(aD!==a&&baseCorda(id)){const us=usosBraco(aD,id); if(us.length){const d=SvgDoc(); const h=desenhaBraco(d,2,0,190,id,us,T);
+  html+='<p class="leg">No braço: cada linha é uma corda, na sua cor; o número é o dedo (0, corda solta), a tônica vem circulada e, entre dois dedos, o intervalo (½ ou T).</p>'+d.svg(200,h+2);}}
+ if(baseDoce(id)){const nd=notasDoce(a,id); if(nd.length){const d=SvgDoc(); const yy=desenhaDigitacoes(d,0,4,190,nd,T,COR,null,null);
+  html+='<p class="leg">Digitação (sistema barroco): furo cheio, fechado; vazio, aberto; meio cheio, entreaberto. Os números são os furos: 0 é o polegar.</p>'+d.svg(192,yy+2);}}
+ return html+'</div>';}
 /* ============================================================
    Caderno de aquecimento: apostila em PDF (professor e aluno)
    ============================================================ */
@@ -3283,7 +3370,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','acervo','aquecimento','jogos','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={geraPDF,DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <script>
