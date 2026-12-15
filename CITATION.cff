@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: "Gomes da Silva"
     given-names: "Reuel"
-version: "0.7.0"
-date-released: "2026-12-13"
+version: "0.8.0"
+date-released: "2026-12-15"
 license: MIT
 doi: "10.5281/zenodo.25107685"
 repository-code: "https://github.com/gomesreuel/coletivos"
