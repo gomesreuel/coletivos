@@ -78,6 +78,7 @@ details.como>summary{cursor:pointer;font-weight:800;color:var(--accent);font-siz
  .soPc{display:none!important}
  .papel{padding:10px 6px 8px;border-radius:12px}
  .papel.amplo{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .papel.mini{padding:6px 2px 4px}
  .partes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .pt{padding:9px 10px}.pt h3{font-size:14.5px}.pt p{font-size:13px}
  .exp .btn{flex:1 1 100%;justify-content:center}
@@ -1963,7 +1964,11 @@ function para(){
    Partitura na tela
    ============================================================ */
 const temABC=()=>typeof window.ABCJS!=='undefined';
-function mplPara(el,ids){const w=el.clientWidth||700; if(ids.length===1||(ids.length===2&&ids[0]==='tc1'))return w<520?3:w<820?4:Math.min(10,Math.round(w/190)); return w<520?2:w<900?3:Math.min(8,Math.round(w/250));}
+/* no celular, a partitura pode vir em miniatura: desenhada na largura de uma página e reduzida até caber inteira na tela */
+let CEL=(()=>{try{const v=localStorage.getItem('col_cel');return ['mini','caber','ampliar'].includes(v)?v:'mini';}catch(e){return 'mini';}})();
+const salvaCel=()=>{try{localStorage.setItem('col_cel',CEL);}catch(e){}};
+function mplPara(el,ids){return mplW(el.clientWidth||700,ids);}
+function mplW(w,ids){if(ids.length===1||(ids.length===2&&ids[0]==='tc1'))return w<520?3:w<820?4:Math.min(10,Math.round(w/190)); return w<520?2:w<900?3:Math.min(8,Math.round(w/250));}
 /* no computador: o tamanho da partitura (menor mostra mais compassos por linha) e a tela cheia */
 const ZOOMS=[0.55,0.65,0.75,0.85,1]; let ZOOM=(()=>{try{const z=+localStorage.getItem('col_zoom');return ZOOMS.includes(z)?z:0.75;}catch(e){return 0.75;}})();
 const salvaZoom=()=>{try{localStorage.setItem('col_zoom',String(ZOOM));}catch(e){}};
@@ -1991,26 +1996,26 @@ function Palco(o){
  const papel=$(o.papel), ver=$(o.ver);
  S.mostra=function(arr){S.arr=arr; if(S.ver!=='grade'&&!arr.ids.includes(S.ver))S.ver='grade'; S.botoes(); S.render();};
  S.botoes=function(){const a=S.arr;
-  ver.innerHTML='<button type="button" class="chip soMobile" data-amplo="1" aria-pressed="'+S.amplia()+'">'+(S.amplia()?'Caber na tela':'Ampliar')+'</button><button type="button" class="chip" data-v="grade" aria-pressed="'+(S.ver==='grade')+'">Grade</button>'+a.ids.filter(id=>id!=='tc2'||!a.ids.includes('tc1')).map(id=>'<button type="button" class="chip" data-v="'+id+'" aria-pressed="'+(S.ver===id)+'">'+nomeVista(id)+'</button>').join('')+((S.ver!=='grade'&&INST[S.ver]&&INST[S.ver].fam!=='perc')?'<button type="button" class="chip" data-ded="1" aria-pressed="'+DED+'" title="Mostrar o dedilhado e, embaixo da partitura, a extensão e o mapa das notas da parte">'+(temGuia(S.ver)?'Dedilhado e guia':'Guia da parte')+'</button>':'')+'<span class="soPc zoomPc"><button type="button" class="chip" data-zoom="-1" title="Partitura menor: mais compassos por linha" aria-label="Diminuir a partitura">A−</button><span class="rot">'+Math.round(ZOOM*100)+'%</span><button type="button" class="chip" data-zoom="1" title="Partitura maior" aria-label="Aumentar a partitura">A+</button><button type="button" class="chip" data-foco="1" aria-pressed="'+document.body.classList.contains('foco')+'">'+(document.body.classList.contains('foco')?'Sair da tela cheia':'⛶ Tela cheia')+'</button></span>';}
+  ver.innerHTML=[['mini','Miniatura'],['caber','Caber na tela'],['ampliar','Ampliar']].map(([k,t])=>'<button type="button" class="chip soMobile" data-cel="'+k+'" aria-pressed="'+(CEL===k)+'">'+t+'</button>').join('')+'<button type="button" class="chip" data-v="grade" aria-pressed="'+(S.ver==='grade')+'">Grade</button>'+a.ids.filter(id=>id!=='tc2'||!a.ids.includes('tc1')).map(id=>'<button type="button" class="chip" data-v="'+id+'" aria-pressed="'+(S.ver===id)+'">'+nomeVista(id)+'</button>').join('')+((S.ver!=='grade'&&INST[S.ver]&&INST[S.ver].fam!=='perc')?'<button type="button" class="chip" data-ded="1" aria-pressed="'+DED+'" title="Mostrar o dedilhado e, embaixo da partitura, a extensão e o mapa das notas da parte">'+(temGuia(S.ver)?'Dedilhado e guia':'Guia da parte')+'</button>':'')+'<span class="soPc zoomPc"><button type="button" class="chip" data-zoom="-1" title="Partitura menor: mais compassos por linha" aria-label="Diminuir a partitura">A−</button><span class="rot">'+Math.round(ZOOM*100)+'%</span><button type="button" class="chip" data-zoom="1" title="Partitura maior" aria-label="Aumentar a partitura">A+</button><button type="button" class="chip" data-foco="1" aria-pressed="'+document.body.classList.contains('foco')+'">'+(document.body.classList.contains('foco')?'Sair da tela cheia':'⛶ Tela cheia')+'</button></span>';}
  S.ids=()=>vistaIds(S.arr,S.ver);
  const _bot=S.botoes; S.botoes=function(){_bot(); if(S.arr&&S.ver!=='grade')ver.insertAdjacentHTML('beforeend','<button type="button" class="chip" data-leit="1" aria-pressed="'+LEIT+'" title="Pauta maior, menos compassos por linha e o nome de cada nota">Leitura ampliada</button>');};
  PALCOS.push(S);
  /* no celular, a grade com muitas pautas é desenhada maior, com rolagem para o lado */
- S.amplia=()=>{const estreito=window.innerWidth<=760; if(!estreito)return false; if(S.amplo!=null)return S.amplo; return S.arr&&vistaIds(S.arr,S.ver).length>4;};
+ S.amplia=()=>window.innerWidth<=760&&CEL==='ampliar';
  S.render=function(){const a=S.arr; if(!a)return; const ids=S.ids(), amp=S.amplia();
-  const z=(amp||window.innerWidth<=760)?1:ZOOM;
-  S.MPL=amp?3:Math.min(12,Math.max(2,Math.round(mplPara(papel,ids)/z)));
+  const cel=window.innerWidth<=760, z=(amp||cel)?1:ZOOM;
   const sing=S.ver!=='grade'&&INST[S.ver]&&INST[S.ver].fam!=='perc'; let aD=sing?parteComDed(a,S.ver):a;
-  const lt=sing&&LEIT; if(lt){S.MPL=Math.max(2,Math.min(S.MPL,window.innerWidth<=760?2:4)); aD=comNomes(aD,ids);}
+  const lt=sing&&LEIT, mini=cel&&CEL==='mini'&&!lt&&!amp, VW=mini?(ids.length>1?1000:820):0;
+  S.MPL=amp?3:Math.min(12,Math.max(2,Math.round((mini?mplW(VW,ids):mplPara(papel,ids))/z))); if(lt){S.MPL=Math.max(2,Math.min(S.MPL,window.innerWidth<=760?2:4)); aD=comNomes(aD,ids);}
   S.abc=geraABC(aD,ids,S.MPL,{sub:o.sub?o.sub(a,S.ver):'',acordes:true});
   /* a última linha estica até a margem quando já está quase cheia (e quando a obra cabe numa linha só) */
   {const nM=(a.mlens||[]).length, ult=nM%S.MPL||S.MPL; if(nM&&ult>=Math.ceil(S.MPL*0.6))S.abc=S.abc.replace(/^(X:[^\n]*\n)/,'$1%%stretchlast true\n');}
-  papel.classList.toggle('amplo',amp);
-  desenha(papel,S.abc,amp?640:Math.round(larguraPara(papel,ids)/(lt?1:z)),amp,lt?1.3:1);
+  papel.classList.toggle('amplo',amp); papel.classList.toggle('mini',mini);
+  desenha(papel,S.abc,amp?640:mini?VW-30:Math.round(larguraPara(papel,ids)/(lt?1:z)),amp,lt?1.3:1);
   if(aD!==a&&(baseCorda(S.ver)||baseDoce(S.ver)||S.ver==='tc1'||!lt)){const sv=papel.querySelector('svg'); if(sv)try{pintaCordas(sv,a,aD,S.ver,ids.indexOf(S.ver));}catch(e){}}
   let g=papel.nextElementSibling; if(!g||!g.classList.contains('guia')){g=document.createElement('div');g.className='guia';papel.after(g);}
   try{g.innerHTML=(sing&&DED)?guiaHTML(a,aD,S.ver):'';}catch(e){g.innerHTML='';}};
- ver.addEventListener('click',e=>{const am=e.target.closest('[data-amplo]');if(am){S.amplo=!S.amplia();S.botoes();S.render();return;}
+ ver.addEventListener('click',e=>{const ce=e.target.closest('[data-cel]');if(ce){CEL=ce.dataset.cel;salvaCel();PALCOS.forEach(p=>{if(p.arr){p.botoes();p.render();}});return;}
   const zb=e.target.closest('[data-zoom]');if(zb){const k=Math.max(0,Math.min(ZOOMS.length-1,ZOOMS.indexOf(ZOOM)+(+zb.dataset.zoom)));ZOOM=ZOOMS[k];salvaZoom();PALCOS.forEach(p=>{if(p.arr){p.botoes();p.render();}});return;}
   if(e.target.closest('[data-foco]')){alternaFoco();return;}
   if(e.target.closest('[data-leit]')){LEIT=!LEIT;salvaLeit();PALCOS.forEach(p=>{if(p.arr){p.botoes();p.render();}});return;}
