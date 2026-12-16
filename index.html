@@ -628,8 +628,9 @@ body.mp-imprimir #mpImprime,body.mp-imprimir #mpImprime *{visibility:visible}
     <button class="mp-bt" id="mpDesf" type="button" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
     <button class="mp-bt" id="mpRefz" type="button" title="Refazer (Ctrl+Shift+Z)">↷ Refazer</button>
     <button class="mp-bt" id="mpCheia" type="button">Tela cheia</button>
-    <button class="mp-bt" id="mpPng" type="button">Baixar imagem</button>
-    <button class="mp-bt" id="mpImp" type="button">Imprimir ou PDF</button>
+    <button class="mp-bt pri" id="mpPng" type="button">Baixar PNG</button>
+    <button class="mp-bt pri" id="mpPdf" type="button">Baixar PDF</button>
+    <button class="mp-bt" id="mpImp" type="button">Imprimir</button>
    </div>
    <p class="mp-mini">Toque num músico para editar e arraste para mover; toque no vazio do palco para soltar. Direita e esquerda são as de quem está no palco, de frente para a plateia. <span class="mp-kb">No teclado: setas movem, [ e ] giram, Delete tira do palco, Esc solta, Ctrl+Z desfaz.</span></p>
    <h3>Leitura do mapa</h3>
@@ -4064,10 +4065,56 @@ document.addEventListener('fullscreenchange',()=>setTimeout(desenha,60));
 const copia=async(txt,msg)=>{try{await navigator.clipboard.writeText(txt);msg.textContent='Copiada.';}catch(e){const r=document.createRange();r.selectNodeContents(q('#mpTec'));const s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent='Texto selecionado: use Copiar do aparelho.';}};
 q('#mpTecCopia').onclick=()=>copia(tecTexto(),q('#mpTecMsg'));
 q('#mpImp').onclick=()=>{const s=sel;sel=null;desenha();q('#mpTecPrint').innerHTML=tecHTML();document.body.classList.add('mp-imprimir');try{window.print();}catch(e){}setTimeout(()=>{document.body.classList.remove('mp-imprimir');q('#mpTecPrint').innerHTML='';sel=s;desenha();},400);};
-q('#mpPng').onclick=()=>{
+/* ---------- baixar a marcação: PNG (título e mapa) e PDF (mapa, lista técnica e leitura do mapa) ---------- */
+const nomeArq=ext=>((M.titulo||'Mapa de palco').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Mapa de palco')+'.'+ext;
+const RODAPE='Coletivos · Mapa de palco · por Reuel Gomes da Silva · gomesreuel.github.io/coletivos';
+function mapaCanvas(){return new Promise((ok,erro)=>{
   const k=K,s=sel;K=1;sel=null;const src='<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1360" viewBox="0 0 1000 680">'+planta()+'</svg>';K=k;sel=s;
-  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=2000;c.height=1360;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=((M.titulo||'Mapa de palco').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Mapa de palco')+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);toast('Imagem do mapa baixada.');},'image/png');};
-  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);
+  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=2000;c.height=1360;c.getContext('2d').drawImage(img,0,0);ok(c);};img.onerror=erro;
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);});}
+function baixa(blob,nome){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
+q('#mpPng').onclick=async()=>{
+  try{const m=await mapaCanvas(),c=document.createElement('canvas');c.width=2000;c.height=1360+230;const g=c.getContext('2d');
+    g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);
+    g.fillStyle='#0F5E63';g.font='900 64px Nunito, Arial, sans-serif';g.fillText(M.titulo||'Mapa de palco',40,82);
+    g.fillStyle='#55625f';g.font='600 30px Nunito, Arial, sans-serif';g.fillText('Espaço: '+ESP[M.espaco]+'  ·  '+tec().N.map(n=>n[1]+' '+n[0].toLowerCase()).slice(0,3).join(' · '),40,132);
+    g.drawImage(m,0,170);
+    g.fillStyle='#55625f';g.font='600 26px Nunito, Arial, sans-serif';g.textAlign='right';g.fillText(RODAPE,1960,1360+170+42);
+    c.toBlob(b=>{if(!b)return;baixa(b,nomeArq('png'));toast('PNG do mapa baixado.');},'image/png');
+  }catch(e){toast('Não consegui gerar o PNG neste navegador.');}
+};
+const carregaJs=(u,ok)=>new Promise((res,rej)=>{if(ok())return res();const sc=document.createElement('script');sc.src=u;sc.onload=()=>ok()?res():rej();sc.onerror=rej;document.head.appendChild(sc);});
+/* o PDF usa a fonte padrão: troca o que ela não desenha */
+const pdfTxt=t=>String(t).replace(/[↺↻→]/g,'').replace(/[«»]/g,'"').replace(/[–—]/g,'-');
+q('#mpPdf').onclick=async()=>{
+  const b=q('#mpPdf'),t0=b.textContent;b.disabled=true;b.textContent='Gerando…';
+  try{
+    await carregaJs('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',()=>window.jspdf&&window.jspdf.jsPDF);
+    const m=await mapaCanvas(),doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape'}),T=tec(),L=leitura().D;
+    const MG=12,PW=297,PH=210,COR=[15,94,99];
+    doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(...COR);doc.text(pdfTxt(M.titulo||'Mapa de palco'),MG,MG+7);
+    doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(85,98,95);doc.text(pdfTxt('Espaço: '+ESP[M.espaco]+' · direita e esquerda de quem está no palco, de frente para a plateia'),MG,MG+13);
+    const iw=182,ih=iw*680/1000,iy=MG+17;doc.addImage(m.toDataURL('image/jpeg',0.92),'JPEG',MG,iy,iw,ih);
+    /* coluna da direita: lista técnica */
+    const cx=MG+iw+8,cw=PW-MG-cx;let y=iy+4;
+    const tit=t=>{doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...COR);doc.text(pdfTxt(t),cx,y);y+=6;};
+    const lin=(t,o)=>{o=o||{};doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.t||9.5);doc.setTextColor(40,40,40);
+      doc.splitTextToSize(pdfTxt(t),cw).forEach(l=>{if(y>PH-MG-8){doc.addPage();y=MG+6;}doc.text(l,cx,y);y+=(o.t||9.5)*0.45;});y+=1;};
+    tit('Lista técnica');
+    T.N.forEach(n=>lin(n[0]+': '+n[1]));
+    if(T.nf.length)lin(T.nf.join(' · '),{t:8.5});
+    y+=2;tit('Canais');
+    if(T.can.length)T.can.forEach((r,i)=>lin((i+1)+'. '+r[0]+' ('+r[1]+'): '+r[2],{t:8.8}));else lin('Sem microfones nem linhas: formação acústica.',{t:8.8});
+    if(T.coro)lin('Coro sem microfone individual ('+T.coro+' vozes): de dois a quatro condensadores suspensos à frente do coro.',{t:8.5});
+    /* embaixo do mapa: a leitura */
+    let y2=iy+ih+6;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...COR);doc.text('Leitura do mapa',MG,y2);y2+=5.5;
+    doc.setFont('helvetica','normal');doc.setFontSize(9);
+    L.forEach(d=>{doc.setTextColor(...(d[0]==='alerta'?[150,60,30]:d[0]==='ok'?[30,110,60]:[40,40,40]));
+      doc.splitTextToSize(pdfTxt('• '+d[1]),iw).forEach(l=>{if(y2>PH-MG-6){doc.addPage();y2=MG+6;}doc.text(l,MG,y2);y2+=4.2;});});
+    const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140,150,148);doc.text(pdfTxt(RODAPE),PW-MG,PH-6,{align:'right'});if(n>1)doc.text(p+'/'+n,MG,PH-6);}
+    baixa(doc.output('blob'),nomeArq('pdf'));toast('PDF do mapa baixado.');
+  }catch(e){toast('Não consegui gerar o PDF agora. Verifique a internet e tente de novo, ou use «Imprimir».');}
+  b.disabled=false;b.textContent=t0;
 };
 let tT=0;function toast(m,ac,fn){const T=q('#mpToast'),b=q('#mpToastAc');q('#mpToastTxt').textContent=m;b.hidden=!ac;b.textContent=ac||'';b.onclick=()=>{T.hidden=true;fn&&fn();};T.hidden=false;clearTimeout(tT);tT=setTimeout(()=>T.hidden=true,ac?7000:4000);}
 
