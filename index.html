@@ -801,6 +801,14 @@ function keyTransp(K,tr){ if(!tr[0]&&!tr[1])return K;
  /* intervalo diatônico dd com cs semitons: quintas = quintas da letra + 7*(alteração) */
  const alt=cs-NAT[dd]; const df=FIFTHS_DE[dd]+7*alt;
  return {l:mod(K.l+dd,7),a:0,min:K.min,f:K.f+df,id:'t'};}
+/* cifra na tonalidade escrita de um instrumento transpositor: a fundamental (e o baixo, se houver)
+   sobem ou descem o mesmo intervalo que vai do tom real ao tom da parte (Dó → Ré no clarinete em Si♭) */
+const mesmoTom=(A,B)=>!B||(A.l===B.l&&A.f===B.f);
+function transpCifra(nome,K,kp){if(mesmoTom(K,kp)||!nome)return nome;
+ const dl=((kp.l-K.l)%7+7)%7, ds=((tonPc(kp)-tonPc(K))%12+12)%12;
+ const um=t=>t.replace(/^([A-G])([#b]*)/,(m0,L,ac)=>{const l='CDEFGAB'.indexOf(L), pc=NAT[l]+(ac.split('#').length-1)-(ac.split('b').length-1), l2=(l+dl)%7;
+   let a=((pc+ds-NAT[l2])%12+12)%12; if(a>6)a-=12; return 'CDEFGAB'[l2]+(a>0?'#'.repeat(a):'b'.repeat(-a));});
+ return nome.split('/').map(um).join('/');}
 function sigAcc(f){const a=[0,0,0,0,0,0,0];for(let i=0;i<Math.min(7,Math.abs(f));i++)a[(f>0?[3,0,4,1,5,2,6]:[6,2,5,1,4,0,3])[i]]=f>0?1:-1;return a;}
 function parseTom(s){
  const m=/^(Dó|Ré|Mi|Fá|Sol|Lá|Si)\s*(#|♯|b|♭)?\s+(maior|menor)/i.exec(String(s).trim());
@@ -1830,7 +1838,8 @@ function geraABC(a,ids,MPL,op={}){
  for(let i=0;i<n;i+=MPL){const b=Math.min(n,i+MPL);
   ids.forEach((id,k)=>{const cs=[],ws=[], kp=a.kp[id]||a.K, sig=INST[id].fam==='perc'?[0,0,0,0,0,0,0]:sigAcc(kp.f);
    const comAc=op.acordes!==false&&(k===0||id==='gt');
-   for(let mi=i;mi<b;mi++){const r=abcCompasso(a.parts[id][mi],sig,a.P,comAc?acMap[mi]:null,id==='gt'?'gt':null,k===0?sinaisABC(a.rep&&a.rep[mi]):null);cs.push(r.txt);ws.push(...r.w);}
+   const acM=comAc&&!mesmoTom(a.K,kp)?acMap.map(o=>{const r={};Object.keys(o).forEach(x=>{const v=o[x], j=v.indexOf('""'); r[x]=j<0?transpCifra(v,a.K,kp):transpCifra(v.slice(0,j),a.K,kp)+v.slice(j);});return r;}):acMap;
+   for(let mi=i;mi<b;mi++){const r=abcCompasso(a.parts[id][mi],sig,a.P,comAc?acM[mi]:null,id==='gt'?'gt':null,k===0?sinaisABC(a.rep&&a.rep[mi]):null);cs.push(r.txt);ws.push(...r.w);}
    /* a armadura vai em cada linha de cada voz: o abcjs estende uma mudança de tom às outras vozes */
    const pv=k>0?ids[k-1]:null, difere=x=>x&&((a.kp[x]&&a.kp[x].f!==a.K.f)||INST[x].fam==='perc');
    const so1=ids.length===1&&i>0; const ini=so1?'':INST[id].fam==='perc'?'[K:C clef=perc] ':((difere(id)||difere(pv))?'[K:'+abcKey(kp)+' clef='+INST[id].clef+'] ':'');
@@ -2862,7 +2871,11 @@ async function geraCaderno(op){
    toc.push({t:E.n,p:doc.getNumberOfPages()});
    texto(E.n,{tam:14,est:'bold',cor:COR,depois:1});
    if(BICHOS[k])texto(bichoTxt(k),{est:'italic',tam:9.5,cor:COR,depois:1});
-   texto(a.K.nome+' (som real) · '+(E.tipo==='coral'?'acordes: '+a.chords.map(c=>c.nome).join(' - '):'em uníssono')+(modo!=='prof'&&id&&a.kp[id]&&a.kp[id].f!==a.K.f?' · sua parte escrita em '+nomeKey(a.kp[id]):''),{tam:9,cor:[110,110,110],depois:3});
+   {/* a cifra acompanha a escrita: a parte do aluno transpositor ou um grupo de um mesmo instrumento transpositor */
+    const kps=a.ids.map(x=>a.kp[x]||a.K), igual=kps.every(k=>mesmoTom(k,kps[0]));
+    const kR=(modo!=='prof'&&id&&a.kp[id])?a.kp[id]:(igual?kps[0]:a.K), tr=!mesmoTom(a.K,kR);
+    const cif=a.chords.map(c=>transpCifra(c.nome,a.K,kR)).join(' - ');
+    texto(a.K.nome+' (som real) · '+(tr?(modo!=='prof'&&id?'sua parte escrita em ':'partes escritas em ')+nomeKey(kR)+' · ':'')+(E.tipo==='coral'?'acordes'+(tr?' (na escrita)':'')+': '+cif:'em uníssono'),{tam:9,cor:[110,110,110],depois:3});}
    if(C.obj)texto('Objetivo: '+C.obj,{depois:1.5});
    if(C.ouvir)texto('O que ouvir: '+C.ouvir,{depois:1.5});
    if(C.passos){texto('Como fazer:',{est:'bold',depois:0.5}); C.passos.forEach((p,i)=>texto((i+1)+'. '+p,{rec:4,depois:0.5})); y+=1.5;}
@@ -3838,7 +3851,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ar
 opcoesCancao(); ui(); refaz(); cordasChips(); cordasCM(); desenhaCartas();
 const h0=location.hash.slice(1);
 abre(['arranjo','acervo','aquecimento','jogos','mapa','sobre'].includes(h0)?h0:(st.aba||'arranjo'));
-window.__coletivos={DIG_TPT,DIG_CL,comTeclado,geraPDF,DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
+window.__coletivos={geraABC,transpCifra,aquecimentoArr:typeof aquecimento!=="undefined"?aquecimento:null,DIG_TPT,DIG_CL,comTeclado,geraPDF,DIG_DOCE,configuraUnico,geraCaderno,comDedilhado,TIPOS_AQ,aparaCompassos,ordemExecucao,ACERVO,lerMXL,abrePartitura,extraiParte,ACV_XML,setPerfil:p=>{PERFIL=p;},PERFIS,grauTxt,escalaDoAcorde,setAditivo:v=>{ADITIVO=v;ESTILO=v?'aditivo':'pulso';},setEstilo:v=>{ESTILO=v;ADITIVO=v==='aditivo';},ESTILOS,estiloCabe,configuraUnico,arranja,aquecimento,parseCancao,geraABC,geraXML,geraMIDI,REP,KEY,zip,expande,PRESETS,INST};
 }
 </script>
 <!-- Mapa de palco -->
